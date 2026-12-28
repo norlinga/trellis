@@ -68,3 +68,12 @@ Provides:
   - Action:InvoiceEditor.saveDraft @source("symbol:handleSaveDraft")
 ```
 
+## Test references
+
+For `src/parse.ts.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "parse.test.ts"
+```
+
+Use the authored test file. Exclude generated output and colocated test files from coverage.

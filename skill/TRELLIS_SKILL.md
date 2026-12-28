@@ -102,7 +102,7 @@ A handle belongs in `Consumes:` only when a change to that contract's name, sign
 List:
 
 - internal contracts this unit truly depends on
-- external library/framework APIs whose contract is load-bearing
+- external APIs when the project includes them in its graph. For a workspace-only graph, document the external behavior in the contract prose
 - types, records, events, or data contracts that shape this unit's interface
 
 Do not list:
@@ -133,11 +133,20 @@ Before modifying an existing source unit:
 5. After implementation, run `trellis lint <changed paths>`.
 6. Update `@reviewed:` when the contract surface changed.
 
+### Link relevant tests
+
+Keep scenarios in the source contract. Add one optional `@test` line per
+test file in frontmatter, for example `@test: "billing_test.go"`. Resolve paths
+relative to the sidecar and inside the inspection root. Choose focused tests.
+A shared test change affects every linked contract. Exclude ordinary tests
+from source coverage. A link identifies a file to review and says nothing
+about whether the assertions ran or passed.
+
 ### Review implementation, contract and tests together
 
 When the workspace uses fingerprints, check the unit before editing. Keep
 pre-existing drift visible. Read the relevant tests, including any files
-linked by `@test`. Run them after the change. A link alone proves no behavior.
+linked by `@test`. Run them after the change.
 
 Run `trellis diff --base HEAD` for local edits or use the agreed branch base.
 Review removed invariants, scenarios, links and consumers. Resolve a conflict
@@ -150,7 +159,10 @@ for source or test changes that leave those bytes intact. Never refresh
 fingerprints solely to clear a check. Report any unresolved discrepancy.
 
 Check reconciliation in the application tree and run coverage with the
-project's scope. A clean result still requires the project's normal tests.
+project's scope. Only coverage reads `.trellis-coverage`. Use `--require`
+with reconciliation when every sidecar in the tree needs a baseline. The
+default check permits untracked sidecars. A clean result still requires
+the project's normal tests.
 
 ## Required Shape
 

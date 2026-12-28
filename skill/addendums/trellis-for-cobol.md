@@ -82,3 +82,12 @@ Provides:
 The handle names the decision.
 The anchor names where the current code implements it.
 
+## Test references
+
+For `src/PAYROLL.cbl.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../tests/PAYROLL-TEST.cbl"
+```
+
+Link the test driver that checks the business rule. Keep generated listings outside the source scope.

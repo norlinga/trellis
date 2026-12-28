@@ -98,3 +98,12 @@ Provides:
   - billing.InvoiceProcessor.process @source("symbol:process")
 ```
 
+## Test references
+
+For `src/billing/payment.py.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../../tests/test_payment.py"
+```
+
+Reference the file containing the assertions. Keep pytest selectors for the test runner.

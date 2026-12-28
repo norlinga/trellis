@@ -76,3 +76,12 @@ Provides:
   - billing.InvoiceService.createInvoice @source("symbol:createInvoice")
 ```
 
+## Test references
+
+For `src/main/java/billing/Payment.java.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../../../test/java/billing/PaymentTest.java"
+```
+
+Run from the module root. Limit source coverage to src/main when src/test only exercises those units.

@@ -68,3 +68,12 @@ Provides:
   - Action:InvoiceTable.selectInvoice @source("symbol:handleSelectInvoice")
 ```
 
+## Test references
+
+For `src/Checkout.tsx.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "Checkout.test.tsx"
+```
+
+Prefer a test that exercises a visible interaction and its failure state. Exclude colocated test files from source coverage.

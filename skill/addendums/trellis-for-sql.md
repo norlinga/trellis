@@ -70,3 +70,12 @@ Provides:
   - View:analytics.invoice_summary
 ```
 
+## Test references
+
+For `queries/balance.sql.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../tests/balance.sql"
+```
+
+Link a script that asserts query behavior against fixtures. Execute it against the project test database separately.

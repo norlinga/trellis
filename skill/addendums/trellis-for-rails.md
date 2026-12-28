@@ -74,3 +74,12 @@ Provides:
   - Api.V1.FilesIndexView.render @source("template:render")
 ```
 
+## Test references
+
+For `app/models/invoice.rb.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../../spec/models/invoice_spec.rb"
+```
+
+For Minitest, use the corresponding test/models path. Run from the Rails root so the tests and app tree share a boundary.

@@ -41,8 +41,8 @@ Provides:
 List:
 
 - internal cross-package functions or types whose contract matters
-- external package APIs whose signatures/semantics shape this unit
-- framework types accepted or returned by public functions
+- external package APIs when the project tracks library contracts
+- framework types exposed by public functions when the graph includes those types
 
 Usually omit:
 
@@ -68,3 +68,12 @@ Provides:
   - parser.ParseFile @source("symbol:ParseFile")
 ```
 
+## Test references
+
+For `billing/payment.go.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "payment_test.go"
+```
+
+For package-wide tests, link the shared file from each unit it exercises. Exclude `**/*_test.go` from ordinary source coverage.

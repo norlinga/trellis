@@ -115,3 +115,12 @@ Provides:
   - Handler:CreateInvoice @source("symbol:Handle")
 ```
 
+## Test references
+
+For `src/Billing/Payment.cs.trellis`, an optional frontmatter entry can link the test file.
+
+```trellis
+@test: "../../tests/Billing.Tests/PaymentTests.cs"
+```
+
+Run from the solution root when tests and production code live in sibling projects.
