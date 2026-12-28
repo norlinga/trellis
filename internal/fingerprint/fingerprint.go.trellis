@@ -1,0 +1,31 @@
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "fingerprint_test.go"
+
+Feature: Review fingerprints
+  "Records the exact implementation, contract and optional tests reviewed together."
+
+  Provides:
+    - fingerprint.InspectWithin
+    - fingerprint.State.Status
+    - fingerprint.State.Render
+
+  Consumes:
+    - parser.Parse
+
+  Invariants:
+    - Administrative review metadata MUST NOT change the contract digest
+    - A test link MUST resolve inside the inspection root
+    - Matching fingerprints MUST NOT be presented as evidence of test execution
+
+  Scenario (happy-path): Test changes alone
+    Given a reconciled contract
+    When a linked test changes
+    Then only verification drift is reported
+
+  Scenario (negative): Test disappears
+    Given a link to a missing file
+    When the contract is inspected
+    Then inspection MUST fail

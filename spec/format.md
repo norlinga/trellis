@@ -290,3 +290,32 @@ These are the failure modes most often seen during the dogfood pass. Avoid them.
 - **Worked examples** — `tree-sitter-trellis/examples/`, `trellis/testdata/valid/`, and the `.trellis` sidecars co-located with the source files in this repo (which dogfood the format against the toolchain itself)
 
 This document will grow as more conventions surface from real-world authoring. Each addition should be dogfood-driven: a friction point seen in practice, written down once, with a worked example.
+
+## Optional review fingerprints
+
+A sidecar may name zero or more test files. Each link uses a separate
+frontmatter line with a quoted path relative to the sidecar.
+
+```trellis
+@test: "../spec/payment_spec.rb"
+@test: "../spec/refund_spec.rb"
+```
+
+Keep the paths inside the workspace. A link records which test file to
+review. It makes no claim that a test ran, passed, or exercised a guarantee.
+
+The reconciliation command writes quoted lowercase `sha256:<64 hex digits>`
+values. The digest inputs are as follows.
+
+- `@source-hash` covers the exact bytes of the adjacent implementation.
+- `@contract-hash` covers the sidecar bytes except for the complete lines
+  containing the three fingerprint fields, `@reviewed`, and `@reconciliation`.
+  Test declarations, formatting, comments on other lines and overrides count.
+- `@verification-hash` exists only with test links. For each link in declaration
+  order, append the unquoted path, a NUL byte, the test file's SHA-256 string
+  (including the `sha256:` prefix), and LF. Hash the concatenation.
+
+`@reconciliation` holds the latest review decision. Reconciliation preserves
+`@reviewed`, which tracks periodic review separately. Keep checkout line
+endings consistent. A match establishes byte identity with the recorded
+baseline. Anyone able to rewrite the sidecar can replace that baseline.
