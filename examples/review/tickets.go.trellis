@@ -1,0 +1,33 @@
+@source-hash: "sha256:25ba732ce646b2d094cd799b4aa5e7ccbd855db80361930fc780b1d2dd56f3f2"
+@contract-hash: "sha256:f44cd441995d238f1b4aa94dbcd722af17ec886e71b57d923d5962d1101214ef"
+@verification-hash: "sha256:c32060c806d2dc4625b492bcc936386cf9d9ea976368bf1e17fdcfe6435ab83e"
+@reconciliation: "initial review: Checked both limits, zero and negative counts against TestAllowed"
+@owner: TicketOffice
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "tickets_test.go"
+
+Feature: Ticket purchase limit
+  "Restricts the size of a single order so more people can buy tickets."
+
+  Provides:
+    - tickets.Allowed @source("symbol:Allowed") -> bool
+
+  Invariants:
+    - A request MUST contain at least one ticket
+    - A request MUST contain at most 4 tickets
+    - Every count within these bounds MUST be accepted
+
+  OutOfScope:
+    - Checking remaining seats or earlier purchases
+
+  Scenario (happy-path): Largest permitted order
+    Given a request for 4 tickets
+    When the size is checked
+    Then the request MUST be accepted
+
+  Scenario (negative): One over the limit
+    Given a request for 5 tickets
+    When the size is checked
+    Then the request MUST be rejected
