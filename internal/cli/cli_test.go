@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/norlinga/trellis/internal/cli"
 )
@@ -444,7 +445,7 @@ func TestLintCleanWorkspace(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "good.go.trellis"), `@owner: T
 @stability: stable
 @since: 2026-01-01
-@reviewed: 2026-05-10
+@reviewed: `+time.Now().UTC().Format(time.DateOnly)+`
 
 Feature: F
   "fully populated"

@@ -3,6 +3,7 @@ package lint_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/norlinga/trellis/internal/lint"
 )
@@ -11,7 +12,7 @@ func TestLintSingleFile_Clean(t *testing.T) {
 	src := `@owner: T
 @stability: stable
 @since: 2026-01-01
-@reviewed: 2026-05-10
+@reviewed: ` + time.Now().UTC().Format(time.DateOnly) + `
 
 Feature: F
   "fully populated"
@@ -65,7 +66,7 @@ func TestLintSingleFile_DoesNotFireWorkspaceRules(t *testing.T) {
 	src := `@owner: T
 @stability: stable
 @since: 2026-01-01
-@reviewed: 2026-05-10
+@reviewed: ` + time.Now().UTC().Format(time.DateOnly) + `
 
 Feature: F
   "x"
