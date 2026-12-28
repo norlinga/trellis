@@ -18,6 +18,7 @@ func NewRootCmd() *cobra.Command {
 	root.AddCommand(newLintCmd())
 	root.AddCommand(newReconcileCmd())
 	root.AddCommand(newDiffCmd())
+	root.AddCommand(newCoverageCmd())
 	root.AddCommand(newLspCmd())
 	return root
 }

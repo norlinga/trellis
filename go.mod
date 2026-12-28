@@ -3,6 +3,7 @@ module github.com/norlinga/trellis
 go 1.23
 
 require (
+	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/norlinga/tree-sitter-trellis v0.0.0
 	github.com/spf13/cobra v1.8.1
 	github.com/tliron/glsp v0.2.2

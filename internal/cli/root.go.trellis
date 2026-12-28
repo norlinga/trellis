@@ -2,7 +2,7 @@
 @allow-many-consumes: "The root registers each independent command and delegates execution."
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
 
 Feature: CLI Root Command
   "Builds the top-level cobra command and attaches all subcommands."
@@ -15,6 +15,7 @@ Feature: CLI Root Command
     - cli.newLocateCmd
     - cli.newReconcileCmd
     - cli.newDiffCmd
+    - cli.newCoverageCmd
     - cobra.Command
 
   Invariants:

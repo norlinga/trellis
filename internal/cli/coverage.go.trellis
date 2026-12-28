@@ -1,0 +1,41 @@
+@source-hash: "sha256:f97804093a23709f09e77134f00d55f28aa46bf05d7becaf21fc97bd7585d8bd"
+@contract-hash: "sha256:78e337721ac35f79689149cdbcdcd8a50fa44bf7d4fedead25869a17cd013e96"
+@verification-hash: "sha256:a936db49459bd4511f5fa50dddc953d8f03c0d93fd13819b3654157a811c69d1"
+@reconciliation: "initial review: Reviewed pair discovery against Rails and ops sources and coverage fixtures"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "coverage_test.go"
+
+Feature: Specification Coverage
+  "Reports missing contracts and sources, fingerprint status and test references within a chosen source scope."
+
+  Provides:
+    - cli.newCoverageCmd
+
+  Consumes:
+    - fingerprint.InspectWithin
+    - fingerprint.State.Status
+    - cobra.Command
+
+  Invariants:
+    - Both halves of a pair MUST use the same source path for scope matching
+    - An exclusion MUST win over an inclusion
+    - A missing source MUST leave its sidecar visible in the report
+    - Check mode MUST reject an empty scope and incomplete pairs
+    - A test reference MUST NOT be reported as a passed test
+
+  OutOfScope:
+    - Running test frameworks
+    - Updating fingerprints
+
+  Scenario (happy-path): Introduce coverage before reconciliation
+    Given a source and a valid sidecar without fingerprints
+    When coverage runs in check mode
+    Then the pair counts as untracked and the check succeeds
+
+  Scenario (negative): Delete a covered source
+    Given a sidecar whose source no longer exists
+    When coverage runs in check mode
+    Then the report names the sidecar and the command fails
