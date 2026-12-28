@@ -1,0 +1,42 @@
+@source-hash: "sha256:2d5955316f1276308bdb288918ddb333e04513ba47ccff48482fda7425afb6fa"
+@contract-hash: "sha256:88faf4076eb08a733ca18195671278f136d230d64741f2319556513385760e1b"
+@verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
+@reconciliation: "initial review: Checked policy setup, parse failures, summary and warning exit behavior"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "cli_test.go"
+@allow-many-consumes: "The command combines workspace loading, policy setup, diagnostics and exit status."
+
+Feature: Lint command
+  "Runs workspace rules and reports all diagnostics and input errors before returning a status."
+
+  Provides:
+    - cli.newLintCmd @source("symbol:newLintCmd")
+
+  Consumes:
+    - lint.LoadWorkspace
+    - lint.Workspace.Close
+    - lint.Default
+    - lint.Linter.AddPolicyRules
+    - lint.Linter.Lint
+    - lint.SortDiagnostics
+    - lint.Format
+    - lint.Summarize
+
+  Invariants:
+    - The command MUST apply workspace policies alongside the default rules
+    - Sorted lint diagnostics MUST precede parse errors and the final counts
+    - Parse failures for sidecars and policy files MUST count as errors
+    - Warnings alone MUST allow success
+
+  Scenario (happy-path): Valid workspace
+    Given a clean source and sidecar pair
+    When lint runs
+    Then the summary reports zero errors and zero warnings
+
+  Scenario (negative): Invalid input
+    Given a malformed policy file alongside valid sidecars
+    When lint runs
+    Then the command reports policy-parse-failed and returns an error

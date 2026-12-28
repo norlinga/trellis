@@ -1,26 +1,33 @@
+@source-hash: "sha256:754efd2101d0d1ed1075d62961367eeffd5c5b5f43fb90f2fde598bd5e61eeef"
+@contract-hash: "sha256:5ab7471fb563b0f00845e49baeaf5de34c8d2d3918f2d941e56d360ac8f2e4d9"
+@verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
+@reconciliation: "initial review: Checked fresh command registration and suppression of usage on errors"
 @owner: TrellisProject
 @allow-many-consumes: "The root registers each independent command and delegates execution."
 @stability: stable
 @since: 2026-05-09
 @reviewed: 2026-12-28
+@test: "cli_test.go"
 
 Feature: CLI Root Command
   "Builds the top-level cobra command and attaches all subcommands."
 
   Provides:
-    - cli.Execute
+    - cli.NewRootCmd @source("symbol:NewRootCmd")
+    - cli.Execute @source("symbol:Execute")
 
   Consumes:
+    - cli.newLintCmd
+    - cli.newLspCmd
     - cli.newGraphCmd
     - cli.newLocateCmd
     - cli.newReconcileCmd
     - cli.newDiffCmd
     - cli.newCoverageCmd
-    - cobra.Command
 
   Invariants:
     - SilenceUsage MUST be true so usage text does not flood stderr on routine errors
-    - Every new top-level subcommand MUST be attached here, not in main
+    - Each call to NewRootCmd MUST register all commands on a fresh root
 
   OutOfScope:
     - Per-command flag wiring (lives with each subcommand)
@@ -38,5 +45,4 @@ Feature: CLI Root Command
   Scenario (negative): Unknown subcommand
     Given an argv whose first positional is not a registered subcommand
     When Execute runs
-    Then cobra prints help to stderr
-    And the process exits non-zero
+    Then Execute returns the unknown command error without printing usage

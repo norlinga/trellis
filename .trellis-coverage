@@ -1,0 +1,6 @@
+# Production code. Tests are linked from the units they exercise.
+include cmd/**/*.go
+include internal/**/*.go
+exclude **/*_test.go
+include editors/neovim/**/*.lua
+include editors/vscode/src/**/*.ts

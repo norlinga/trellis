@@ -1,7 +1,8 @@
 @source-hash: "sha256:c133b087561c19edc486798c606a0f8eebbbf50db88dc0733d016576f1f52a9a"
-@contract-hash: "sha256:84fca6c5f5560d86c5907ee713af68e08d22deb91f9ad637e96d1676e9104217"
+@contract-hash: "sha256:0aa72960e217d220fbe60cae60b350b39b8a6015bd0672b357fb339a57d159ed"
 @verification-hash: "sha256:f2912ca746acdcfed1ed36c689907fce4a0e52c5417b9f27b10d036df96b2390"
-@reconciliation: "initial review: Reviewed removed guarantees and consumer reporting against Git history"
+@reconciliation: "updated contract: Checked file discovery, graph comparisons and fingerprint removal reporting against Git tests"
+@allow-many-consumes: "Comparing two graph snapshots requires file discovery, parsing, source pairing and consumer lookup."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -16,14 +17,18 @@ Feature: Contract Diff
 
   Consumes:
     - parser.Parse
+    - graph.DiscoverTrellisFiles
+    - graph.SourcePathFor
     - graph.Extract
     - graph.Build
+    - graph.Graph.Lookup
     - graph.Graph.Dependents
 
   Invariants:
     - Removed contracts MUST retain their previous direct consumers in the report
     - Removed invariants and scenarios MUST remain visible even after reconciliation
     - Review dates and fingerprints MUST NOT count as changed contract terms
+    - Removing a fingerprint MUST appear separately from changes to the contract terms
     - Test references MUST NOT imply that the tests passed
 
   OutOfScope:

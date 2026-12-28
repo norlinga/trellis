@@ -1,0 +1,32 @@
+@source-hash: "sha256:ca46215e537497133644e4ea9a09f60e8ae1556554aa43eb33b66fc98c86b1a6"
+@contract-hash: "sha256:e982f688440d2fd58a0eda84780ca5fedd7a2087825b27697bfc6eebadf1ae3a"
+@reconciliation: "initial review: Checked client selection, transport and shutdown against extension.ts"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+
+Feature: VS Code language client
+  "Starts and stops the Trellis language server for local sidecar documents."
+
+  Provides:
+    - editor.VSCode.activate @source("symbol:activate")
+    - editor.VSCode.deactivate @source("symbol:deactivate")
+
+  Consumes:
+    - cli.lsp
+
+  Invariants:
+    - Run and debug MUST both invoke the configured executable with lsp over standard input and output
+    - Activation MUST select file documents with language trellis and watch changes to **/*.trellis
+    - Deactivation MUST return the active client's stop operation
+
+  Scenario (happy-path): Default activation
+    Given no trellis.executable setting
+    When the extension activates
+    Then the client MUST start trellis lsp
+
+  Scenario (negative): No client
+    Given activation has not created a client
+    When the extension deactivates
+    Then it MUST return undefined without attempting to stop a client

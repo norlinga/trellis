@@ -1,23 +1,24 @@
+@source-hash: "sha256:e1e05c518414e69c39220d0e203c2d12d716e86d7c5685b2921d3d7be1871a16"
+@contract-hash: "sha256:5e0dc860dc5b6dee23c37cbd8a45d494c040a97005741246a59d23cde89010af"
+@verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
+@reconciliation: "initial review: Checked exact provider selection, anchor errors and JSON fields"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-24
-@reviewed: 2026-05-24
-@allow-many-consumes: "CLI command coordinator; the command genuinely joins graph loading, exact handle parsing, provider lookup, and output rendering"
+@reviewed: 2026-12-28
+@test: "cli_test.go"
 
 Feature: Locate Command
   "Resolves a provided Trellis handle to the paired source file and optional source anchor."
 
   Provides:
-    - cli.newLocateCmd
+    - cli.newLocateCmd @source("symbol:newLocateCmd")
 
   Consumes:
     - graph.Load
-    - graph.Handle
     - graph.ParseHandleLiteral
-    - graph.Graph
-    - graph.Sidecar
-    - graph.Entry
-    - cobra.Command
+    - graph.Graph.ProvidersOf
+    - graph.SourceAnchor
 
   Invariants:
     - Locate MUST use exact handle matching and MUST NOT normalize case, prefixes, or path segments

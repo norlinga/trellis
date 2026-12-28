@@ -1,32 +1,41 @@
+@source-hash: "sha256:84b070d49159397e78bdd9412c42d1812961466471396bda0b8c201a08540123"
+@contract-hash: "sha256:b5f81f2c692cc8d4cadf1d3f125f43ea30182aa513dcc47f7d4a4e6a4c146e97"
+@verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
+@reconciliation: "initial review: Checked all six graph commands including downstream traversal and parse failure reporting"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09
-@reviewed: 2026-05-10
-@allow-many-consumes: "CLI subcommand wirer; cobra commands here genuinely depend on multiple graph types (Graph, Sidecar, Edge, LoadResult, Load) and the Load+Render coupling is the wirer's design, not a code smell"
+@reviewed: 2026-12-28
+@test: "cli_test.go"
+@allow-many-consumes: "The six graph commands use separate traversal, resolution and summary operations."
 
 Feature: Graph Subcommands
   "Wires the cobra subcommand tree under 'trellis graph' and renders results to stdout."
 
   Provides:
-    - cli.newGraphCmd
+    - cli.newGraphCmd @source("symbol:newGraphCmd")
 
   Consumes:
     - parser.ParseFile
     - graph.Load
-    - graph.Graph
-    - graph.Sidecar
-    - graph.Edge
-    - graph.LoadResult
-    - cobra.Command
+    - graph.Graph.Lookup
+    - graph.Graph.Deps
+    - graph.Graph.Dependents
+    - graph.Graph.Downstream
+    - graph.Graph.Orphans
+    - graph.Graph.DuplicateProvides
 
   Invariants:
     - 'graph parse' MUST exit non-zero when the parsed tree HasError, even if a tree was returned
+    - Build MUST report unresolved handles and parse failures without treating either count as a command failure
+    - Deps MUST list unresolved handles and deduplicate resolved handle and provider pairs
+    - Downstream MUST list transitive consumers nearest first and exclude the starting unit
+    - Orphans MUST list only units with providers and no inbound consumers
     - Sidecar lookup by basename MUST error on ambiguity rather than silently picking one
     - Output paths SHOULD be rendered relative to the current working directory when shorter
 
   OutOfScope:
     - JSON / structured output (deferred until a programmatic consumer exists)
-    - Transitive closure queries (deferred — separate subcommand)
     - Filesystem watch / incremental rebuild
 
   Scenario (happy-path): graph parse prints S-expression

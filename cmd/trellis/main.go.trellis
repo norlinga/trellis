@@ -1,20 +1,23 @@
+@source-hash: "sha256:dbab8a2dcf1d1fc2a95981ff4cb84c7531c5ce0f0dc1bc92e417e789f4642387"
+@contract-hash: "sha256:99f0636036ef566b5a600ed08fc9caeb149662aa7db22c26899b849732c20512"
+@reconciliation: "initial review: Checked returned errors, stderr prefix and exit status in main"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
 
 Feature: Trellis CLI Entry Point
   "Bootstraps the cobra command tree and translates errors into a non-zero exit."
 
   Provides:
-    - main.main
+    - main.main @source("symbol:main")
 
   Consumes:
     - cli.Execute
 
   Invariants:
     - The process MUST exit with a non-zero status when Execute returns an error
-    - Errors MUST be written to stderr, not stdout, so stdout stays machine-readable for subcommands
+    - The error returned by Execute MUST appear on stderr with the trellis prefix
 
   OutOfScope:
     - Logging configuration (no logger is wired here in v1)

@@ -1,0 +1,36 @@
+@source-hash: "sha256:b49718a7a4ecc06b1937733c77e53ee1cad39182a0beca12f2b86b73173b05f9"
+@contract-hash: "sha256:a37b27a78fcb93516e4a794f6cc8252169f50ccadd1339cffd2a6058379bcb4d"
+@verification-hash: "sha256:4d583b0650897fa80c6064617c4acd2b7ce03fb56cfe1e8502530a1ca83f33fb"
+@reconciliation: "initial review: Checked Markdown output for local, resolved and unresolved handles"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "workspace_test.go"
+
+Feature: Contract hover
+  "Shows the origin of a handle under the cursor as Markdown."
+
+  Provides:
+    - lsp.Server.hover @source("symbol:hover")
+
+  Consumes:
+    - lsp.resolveHandleAt
+    - lsp.workspace.providersOf
+    - lsp.workspace.sidecar
+
+  Invariants:
+    - Hover MUST highlight only the handle and return nothing outside a handle or an open document
+    - A Provides entry MUST identify the current sidecar as its provider
+    - A Consumes entry MUST list every provider with its filename and available feature name and summary
+    - An unresolved handle MUST remain visible without guessing an external provider
+
+  Scenario (happy-path): Multiple providers
+    Given two saved providers for the same handle
+    When a user hovers over a consumption
+    Then the Markdown identifies both providers
+
+  Scenario (negative): Unresolved handle
+    Given a consumed handle with no indexed provider
+    When the user hovers over it
+    Then the Markdown marks it unresolved

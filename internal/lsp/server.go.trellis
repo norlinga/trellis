@@ -1,0 +1,47 @@
+@source-hash: "sha256:5d614f0bfc6136cafb5cbea7a5c31c1a3cd6bb133881030104efacd3d05aad11"
+@contract-hash: "sha256:78de95f8158fdd41c0d37d81742f493b301be6763cb07e30f3039fdc995a0860"
+@verification-hash: "sha256:fda8b0194c96ba4b7d7c9dd718df11ed0898fa287d748938c1be10be495bd73f"
+@reconciliation: "initial review: Checked live buffer events and tested diagnostic coordinate conversion"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "server_test.go"
+@allow-many-consumes: "The protocol handler connects the workspace, navigation requests and single-file diagnostics."
+
+Feature: Trellis language server
+  "Maintains open documents, invokes navigation handlers and publishes diagnostics to editors over stdio."
+
+  Provides:
+    - lsp.New @source("symbol:New")
+    - lsp.Server.Run @source("symbol:Run")
+    - lsp.ConvertDiagnostics @source("symbol:ConvertDiagnostics")
+
+  Consumes:
+    - lint.LintSingleFile
+    - lint.Diagnostic
+    - lsp.workspace.load
+    - lsp.workspace.reloadFile
+    - lsp.Server.hover
+    - lsp.Server.definition
+
+  Invariants:
+    - Initialization MUST advertise full synchronization, hover and definition
+    - The server MUST lint the tracked text on open, full changes and save
+    - A save MUST refresh the disk index for the saved file
+    - Closing a document MUST drop its buffer and publish an empty diagnostic list
+    - Conversion MUST preserve severity, code and message and map one-based positions to zero-based positions without underflow
+
+  OutOfScope:
+    - Workspace policy checks and fingerprint reconciliation
+    - Incremental document edits
+
+  Scenario (happy-path): Edit in memory
+    Given a tracked document with lint errors
+    When the user sends corrected text before saving
+    Then the server publishes diagnostics for the corrected text
+
+  Scenario (negative): Missing position
+    Given a diagnostic with a zero line and column
+    When the server converts it
+    Then both coordinates MUST remain zero

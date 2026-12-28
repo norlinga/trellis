@@ -1,0 +1,43 @@
+@source-hash: "sha256:01cd50ffdefff99ed3da656d9adb562cf01ca302fb3ba88ceadfbfd3851f6221"
+@contract-hash: "sha256:36d25585e6aafa17ee8d105b2f712c0d71545eac0a8cc67af05799bce298fa52"
+@verification-hash: "sha256:4d583b0650897fa80c6064617c4acd2b7ce03fb56cfe1e8502530a1ca83f33fb"
+@reconciliation: "initial review: Checked provider index reload and cursor resolution against workspace tests"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "workspace_test.go"
+
+Feature: Editor workspace index
+  "Resolves cursor positions in the live buffer and indexes saved providers for navigation."
+
+  Provides:
+    - lsp.workspace.load @source("symbol:load")
+    - lsp.workspace.reloadFile @source("symbol:reloadFile")
+    - lsp.workspace.providersOf @source("symbol:providersOf")
+    - lsp.workspace.sidecar @source("symbol:sidecar")
+    - lsp.resolveHandleAt @source("symbol:resolveHandleAt")
+    - lsp.pathToURI @source("symbol:pathToURI")
+
+  Consumes:
+    - graph.DiscoverTrellisFiles
+    - parser.Parse
+    - graph.Extract
+    - graph.ExtractHandle
+
+  Invariants:
+    - Root selection MUST prefer the first workspace folder, then the root URI, then the root path
+    - A malformed sidecar MUST NOT prevent other files from contributing providers
+    - A reload MUST remove previous sites for that file before attempting to index its replacement
+    - Provider lookup MUST retain all matching sites and return a copy
+    - Cursor lookup MUST distinguish the handle range from the full entry range in the supplied buffer
+
+  Scenario (happy-path): Unsaved consumption
+    Given a buffer with a newly typed Consumes entry
+    When the cursor is on its handle
+    Then resolution returns the live handle and its range
+
+  Scenario (negative): Broken replacement
+    Given an indexed provider
+    When the saved file no longer parses
+    Then lookup MUST NOT return that file's obsolete provider

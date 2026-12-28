@@ -1,7 +1,7 @@
 @source-hash: "sha256:f97804093a23709f09e77134f00d55f28aa46bf05d7becaf21fc97bd7585d8bd"
-@contract-hash: "sha256:78e337721ac35f79689149cdbcdcd8a50fa44bf7d4fedead25869a17cd013e96"
+@contract-hash: "sha256:fef5c8717f48331f35040fcbcbc703186cba8536cf31d1f97c2cf3c76c871766"
 @verification-hash: "sha256:a936db49459bd4511f5fa50dddc953d8f03c0d93fd13819b3654157a811c69d1"
-@reconciliation: "initial review: Reviewed pair discovery against Rails and ops sources and coverage fixtures"
+@reconciliation: "updated contract: Checked inspection failures and drift handling against coverage tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -12,18 +12,19 @@ Feature: Specification Coverage
   "Reports missing contracts and sources, fingerprint status and test references within a chosen source scope."
 
   Provides:
-    - cli.newCoverageCmd
+    - cli.newCoverageCmd @source("symbol:newCoverageCmd")
 
   Consumes:
     - fingerprint.InspectWithin
     - fingerprint.State.Status
-    - cobra.Command
 
   Invariants:
     - Both halves of a pair MUST use the same source path for scope matching
     - An exclusion MUST win over an inclusion
     - A missing source MUST leave its sidecar visible in the report
     - Check mode MUST reject an empty scope and incomplete pairs
+    - Inspection failures MUST fail the command even without check mode
+    - Fingerprint drift alone MUST NOT fail the coverage check
     - A test reference MUST NOT be reported as a passed test
 
   OutOfScope:

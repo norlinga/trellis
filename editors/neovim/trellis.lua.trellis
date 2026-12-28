@@ -1,0 +1,31 @@
+@source-hash: "sha256:4314492b07a68e49136b8f2c8b4f1d99f05e0f41d3dda50342a4e2b2d8742ded"
+@contract-hash: "sha256:0cbb7de331762052254de30b72bf0d9c48ff3fcb7c6cc11fd6029b81c542ae6a"
+@reconciliation: "initial review: Checked file type registration, the optional client and command overrides"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+
+Feature: Neovim integration
+  "Registers the Trellis file type and connects it to the language server."
+
+  Provides:
+    - editor.Neovim.setup @source("symbol:setup")
+
+  Consumes:
+    - cli.lsp
+
+  Invariants:
+    - Setup MUST register the trellis file type and hash comment syntax even without nvim-lspconfig
+    - The default server command MUST be trellis lsp
+    - Setup MUST pass on_attach and capabilities to the client
+
+  Scenario (happy-path): First setup with a custom executable
+    Given nvim-lspconfig with no existing Trellis configuration
+    When setup receives a command
+    Then the registered configuration MUST use that command
+
+  Scenario (negative): Missing client dependency
+    Given nvim-lspconfig is unavailable
+    When setup runs
+    Then the editor MUST warn and keep file type support

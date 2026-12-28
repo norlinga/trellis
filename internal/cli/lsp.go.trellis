@@ -1,0 +1,32 @@
+@source-hash: "sha256:35d8182454c28bd0edacd8cfb065bf82cc9a5479051da5d8e2a24397827a9c50"
+@contract-hash: "sha256:9ede62569d9877ad06f4057123ddaf5c460c16d46d45dd2a8f161b23011433ac"
+@reconciliation: "initial review: Confirmed the editor entry point accepts the stdio flag and returns server errors"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+
+Feature: Language server command
+  "Starts a fresh Trellis language server on standard input and output."
+
+  Provides:
+    - cli.newLspCmd @source("symbol:newLspCmd")
+    - cli.lsp @source("symbol:newLspCmd") -> trellis lsp [--stdio]
+
+  Consumes:
+    - lsp.New
+    - lsp.Server.Run
+
+  Invariants:
+    - The command MUST accept --stdio for editor compatibility
+    - The command MUST return any error from the server transport
+
+  Scenario (happy-path): Editor startup
+    Given an editor invokes trellis lsp with --stdio
+    When the command starts
+    Then the server processes messages on standard input and output
+
+  Scenario (negative): Transport error
+    Given a server whose transport fails
+    When the server returns an error
+    Then the command returns that error

@@ -1,0 +1,37 @@
+@source-hash: "sha256:0b0fce4c390b6a9ad596faec1c662179ab7f3afabb41f339942a125a1ac98b09"
+@contract-hash: "sha256:8c2a6705f5a45a1c3c2509517fc82add67116a5ccf0cdc3ec0db2bd7c165a4ba"
+@reconciliation: "initial review: Checked live consumer lookup and full provider declaration ranges in the handler"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+
+Feature: Go to contract definition
+  "Maps a consumed handle in an open document to matching Provides entries in the saved workspace."
+
+  Provides:
+    - lsp.Server.definition @source("symbol:definition")
+
+  Consumes:
+    - lsp.resolveHandleAt
+    - lsp.workspace.providersOf
+    - lsp.pathToURI
+
+  Invariants:
+    - Only a Consumes handle in a tracked buffer MAY produce locations
+    - Each matching provider MUST contribute a file URI and the range of its entire declaration
+    - A missing match MUST return no location
+
+  OutOfScope:
+    - Following source anchors into the implementation
+    - Reverse lookup of references
+
+  Scenario (happy-path): Duplicate providers
+    Given a handle provided by two files
+    When the user requests its definition from a Consumes entry
+    Then the editor receives both declaration locations
+
+  Scenario (negative): Provider under the cursor
+    Given a Provides entry
+    When the user requests its definition
+    Then the editor receives no location
