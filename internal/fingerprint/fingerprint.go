@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -234,3 +235,6 @@ func (s *State) Render(reason string) ([]byte, error) {
 	prefix.Write(s.Raw[pos:])
 	return []byte(prefix.String()), nil
 }
+
+// SameInputs compares the files read during two inspections.
+func (s *State) SameInputs(other *State) bool { return maps.Equal(s.current, other.current) }

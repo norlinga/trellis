@@ -9,13 +9,14 @@ func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "trellis",
 		Short:         "Tooling for .trellis sidecar specification files",
-		Long:          "Trellis is a sidecar specification format. The CLI exposes graph, lint, and language-server capabilities as subcommands sharing a single binary.",
+		Long:          "Trellis is a sidecar specification format. The CLI exposes graph, lint, review, and language-server capabilities as subcommands sharing a single binary.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	root.AddCommand(newGraphCmd())
 	root.AddCommand(newLocateCmd())
 	root.AddCommand(newLintCmd())
+	root.AddCommand(newReconcileCmd())
 	root.AddCommand(newLspCmd())
 	return root
 }

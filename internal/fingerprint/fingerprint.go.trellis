@@ -1,3 +1,7 @@
+@source-hash: "sha256:6b6c21896de66fc0b7bcf963cb9252002a3f3a9e948bfcec35ef660249df71d9"
+@contract-hash: "sha256:e7c6f305583de68e411c11dbe24b4a7129ee32a289765f600227598ca30adcfa"
+@verification-hash: "sha256:09b4c6dfbf8d312958546bb2f2eee452e4e2c556b35a8b0f82f97d26ec955600"
+@reconciliation: "initial review: Reviewed digest inputs and independent drift tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

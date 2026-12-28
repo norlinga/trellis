@@ -12,6 +12,7 @@ Feature: CLI Root Command
   Consumes:
     - cli.newGraphCmd
     - cli.newLocateCmd
+    - cli.newReconcileCmd
     - cobra.Command
 
   Invariants:
