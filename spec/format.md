@@ -2,11 +2,10 @@
 
 This document is the authoring guide for `.trellis` sidecar files. It captures the conventions a human or agent must follow to produce sidecars that compose well across files, languages, and authors.
 
-It is **not** the grammar (that lives in [`tree-sitter-trellis/grammar.js`](https://github.com/norlinga/tree-sitter-trellis/blob/main/grammar.js), the normative source of truth). It is **not** the philosophy (that lives in the whitepaper at the project website). It is **not** the design rationale (that lives in the annotated comments inside [`tree-sitter-trellis/grammar.js`](https://github.com/norlinga/tree-sitter-trellis/blob/main/grammar.js)).
-
-This document covers what those three do not: **the authorial discipline you need so two people writing sidecars for similar code produce comparable results.**
-
-When this document and the grammar disagree, the grammar wins.
+The [grammar](https://github.com/norlinga/tree-sitter-trellis/blob/main/grammar.js)
+defines valid syntax and takes precedence over this guide. See the
+[project philosophy](../docs/philosophy.md) for the relationship between
+specifications, implementation and tests.
 
 ---
 
@@ -47,7 +46,6 @@ Feature: Create Subscription
     Then a Subscription record is created
 ```
 
-The whitepaper (§3) covers the structure in full, with every block kind and frontmatter key. This document picks up where the whitepaper leaves off: the conventions that the format alone doesn't enforce.
 
 ---
 
@@ -66,27 +64,47 @@ Pair each source file with exactly one `.trellis` file by appending `.trellis` t
 
 The sidecar lives in the **same directory** as its source.
 
-### Test files do not get their own sidecar
+### Link tests from the feature they exercise
 
-A test file (`parser_test.go`, `subscription_spec.rb`, `widget.test.tsx`, etc.) is the **realization** of the scenarios already declared in the source file's sidecar. Sidecaring tests separately fragments intent across two artifacts and lets them drift independently — exactly the failure mode Trellis exists to prevent.
+Keep scenarios in the source sidecar. Add an optional, repeatable
+`@test` line in frontmatter for each relevant test file. For example,
+`billing/payment.rb.trellis` can point to a sibling test directory.
 
-**Rule:** scenarios live in the source file's sidecar; the implementation of those scenarios lives in the test file. One sidecar per *unit of intent*, not one sidecar per *file on disk*.
+```trellis
+@test: "../spec/payment_spec.rb"
+```
 
-If a test file genuinely covers a different unit of intent than its paired source — e.g., an integration test that exercises three modules at once — it gets its own sidecar with its own `Provides:` describing that integration boundary.
+Use paths relative to the sidecar and keep them inside the inspection
+root. Exclude ordinary test files from the [coverage scope](coverage.md).
+A separate integration contract is appropriate when a test defines an
+independent boundary with its own responsibilities.
+
+A link identifies evidence to inspect. It does not prove that a scenario
+ran. See [review fingerprints](#optional-review-fingerprints) for how
+changing a shared test affects each linked unit.
 
 ### `main` packages and program entry points
 
-A file like `cmd/trellis/main.go` provides only `main.main`, which the runtime (not another sidecar) consumes. The graph will report it as orphaned. This is structural, not an authoring error. The linter is expected to suppress orphan diagnostics for files that match the entry-point convention; until then, mark them with a frontmatter override (exact key TBD when the lint rule lands).
+Entry points such as `cmd/trellis/main.go` can legitimately appear in
+`trellis graph orphans`. This query finds units with provided handles and
+no declared consumers. The separate `orphan-source-file` lint rule checks
+whether the adjacent implementation exists.
 
 ---
 
 ## The Consumes Discipline
 
-This is the most error-prone part of authoring a sidecar. The whitepaper says `Consumes:` lists "what this unit depends on." That is true but underspecified. In a typical source file there are dozens to hundreds of external symbols touched (stdlib calls, framework APIs, language built-ins, helper utilities). Listing all of them buries real signal under noise; listing too few makes the dependency graph lie.
+Use `Consumes:` for a contract whose change would force this unit to
+change. Identify the graph boundary in the project's instructions.
+Always include meaningful dependencies on other units inside that boundary.
 
-**The rule: a handle belongs in `Consumes:` if and only if a change to that handle's contract — its name, signature, semantics, or existence — would force a corresponding change in this file.**
-
-This is the same heuristic an experienced engineer applies when writing a module-level docstring or a Go `// dependencies:` comment. The Trellis format is simply asking you to write it down.
+Projects that track external APIs can declare their handles too. Without
+a provider in the workspace, those edges remain unresolved in `graph build`.
+The linter exempts some external prefixes from broken-link warnings. This
+does not create a graph edge. In a workspace-only graph such as Trellis's
+own, record the relevant external behavior in the unit's description or
+invariants. Never invent a provider or drop a real workspace dependency to
+clear a diagnostic.
 
 ### Worked examples
 
@@ -107,9 +125,9 @@ Consumes:
 
 **Do not list it.**
 
-**Example 3 — external library, contract-bearing.** A file calls `tree_sitter.NewLanguage(ptr)` to wrap the parser. Upgrading `go-tree-sitter` from v0.25 to v0.26 changed `Parser.SetLanguage` from a `void` to an `error` return — that is precisely the kind of change this file needs to know about. The signature is part of this file's contract.
-
-**List it.**
+**Example 3 — external library.** A parser wrapper must handle errors
+from Tree-sitter language setup. A project that tracks library APIs can
+declare the functions it relies on.
 
 ```trellis
 Consumes:
@@ -123,7 +141,7 @@ Consumes:
 
 **Example 5 — framework type used as a parameter.** A function in this file accepts a `*cobra.Command`. The type `cobra.Command` is part of this file's interface to the rest of the codebase: callers must construct one to pass in.
 
-**List the type.**
+In a graph that includes framework APIs, list the type.
 
 ```trellis
 Consumes:
@@ -139,7 +157,6 @@ Before adding an entry to `Consumes:`, ask: *"If a teammate refactored this hand
 If yes → list it.
 If no → it doesn't belong here.
 
-This is the same test as the agent-skill workflow gate (whitepaper §4.4): the question presupposes a downstream tool will use the graph to ask "who depends on what I'm about to change." Anything that doesn't deserve to surface in that query also doesn't deserve to be in `Consumes:`.
 
 ### Idiomatic vs incidental, by language
 
@@ -272,7 +289,7 @@ These are the failure modes most often seen during the dogfood pass. Avoid them.
 
 | Anti-pattern | Why it's bad |
 |---|---|
-| Sidecaring test files | Splits intent; tests should realize the scenarios in the *source file's* sidecar |
+| Duplicating a unit contract on a test file | Link the test with `@test` from the source sidecar |
 | Listing every stdlib call in `Consumes:` | Buries real broken-link diagnostics under unresolved noise |
 | Empty `OutOfScope:` | The block is for naming things you've considered and rejected, not a placeholder; omit it if there's nothing to say |
 | Restating the source code's behavior in scenarios | Scenarios capture *intent*, not implementation. "When the array is iterated, then each element is processed" is not a scenario. |
@@ -282,16 +299,12 @@ These are the failure modes most often seen during the dogfood pass. Avoid them.
 
 ---
 
-## Where to Look Next
-
-- **Format philosophy and motivation** — the whitepaper at the project website
-- **Grammar and design decisions** — annotated comments in [`tree-sitter-trellis/grammar.js`](https://github.com/norlinga/tree-sitter-trellis/blob/main/grammar.js)
-- **Normative grammar** — `tree-sitter-trellis/grammar.js`
-- **Worked examples** — `tree-sitter-trellis/examples/`, `trellis/testdata/valid/`, and the `.trellis` sidecars co-located with the source files in this repo (which dogfood the format against the toolchain itself)
-
-This document will grow as more conventions surface from real-world authoring. Each addition should be dogfood-driven: a friction point seen in practice, written down once, with a worked example.
-
 ## Optional review fingerprints
+
+Use [reconcile](reconcile.md) to record a decision after comparing the
+implementation, contract and relevant tests. A review date answers when
+someone last reconsidered the contract. Fingerprints answer which bytes
+they reviewed together. Updating the date cannot clear drift. Recording fingerprints cannot clear an age warning.
 
 A sidecar may name zero or more test files. Each link uses a separate
 frontmatter line with a quoted path relative to the sidecar.
@@ -319,3 +332,10 @@ values. The digest inputs are as follows.
 `@reviewed`, which tracks periodic review separately. Keep checkout line
 endings consistent. A match establishes byte identity with the recorded
 baseline. Anyone able to rewrite the sidecar can replace that baseline.
+
+## Where to look next
+
+- [How to evaluate a contract](../docs/philosophy.md)
+- [Adoption and CI](../docs/adoption.md)
+- [Review a change to a ticket limit](../examples/review/README.md)
+- [Architecture policies](policy.md)

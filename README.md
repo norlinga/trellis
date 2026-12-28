@@ -1,17 +1,18 @@
 # Trellis
 
-A specification format and tooling layer for keeping codebases — and the
-agents working in them — disciplined.
+Trellis helps people and coding agents preserve the intended behavior of a
+codebase as it changes. A `.trellis` sidecar beside a source file records
+what the unit promises, which contracts it relies on and where its
+responsibility ends. The same format works across languages.
 
-`.trellis` sidecars sit alongside source files and declare each unit's
-contract: what it provides, what it consumes, what is true about it, and
-what is explicitly outside its scope. The toolchain in this repository
-turns those sidecars into a polyglot dependency graph, a structural and
-design-rule linter, an LSP, and a workflow gate for AI coding agents.
+An agent can change the code and its tests together and still lose a
+requirement. Trellis shows which guarantees changed, identifies declared
+consumers and flags files that have changed since their last review.
 
-For motivation, philosophy, and the format whitepaper, see the project
-website (link TBD). This README is the operator's guide to the toolchain
-— how to build it, how to use it, and where the pieces live.
+- [Why keep three views of a feature?](docs/philosophy.md)
+- [Adopt Trellis in an existing project](docs/adoption.md)
+- [Run the ticket limit example](examples/review/README.md)
+- [Write a sidecar](spec/format.md) or [configure architecture policies](spec/policy.md)
 
 ---
 
@@ -20,18 +21,17 @@ website (link TBD). This README is the operator's guide to the toolchain
 | Component | State |
 |---|---|
 | Format spec (`spec/format.md`, `spec/policy.md`) | v0.1 stable |
-| Tree-sitter grammar (`tree-sitter-trellis`, separate repo) | v0.1 — 37/37 corpus tests pass |
-| Dependency graph CLI (`trellis graph …`) | v0.1 — six subcommands, dogfood-clean |
-| Linter (`trellis lint`) | v0.1 — 10 rules + override mechanism + drift detection |
+| Tree-sitter grammar (`tree-sitter-trellis`, separate repo) | v0.1 |
+| Dependency graph CLI (`trellis graph …`) | v0.1 — six graph commands |
+| Linter (`trellis lint`) | v0.1 — structural, design, policy and review age checks |
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
 | Language server (`trellis lsp`) | v0.1 — diagnostics, hover, jump-to-definition |
 | Editor integrations (`editors/`) | Neovim + VS Code/Cursor |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 
-Pre-v1: the format and on-disk artifacts (sidecar grammar, policy file
-shape, diagnostic codes) are stable; rule thresholds and lint-rule
-calibration will move with dogfood feedback.
+The review commands and fingerprint metadata are experimental. The base
+grammar accepts these fields without a separate parser upgrade.
 
 ---
 
@@ -48,8 +48,7 @@ calibration will move with dogfood feedback.
   VS Code extension also serves Cursor (Cursor consumes VS Code
   extensions natively).
 - **Example policy pack** — `policies/examples/architecture.trellis-policy`.
-- **Test fixtures** — `testdata/valid/` (sidecars that should parse and
-  lint clean), used by both the test suite and as worked examples.
+- **Test fixtures** — `testdata/valid/` (standalone contracts without source files), used by both the test suite and as worked examples.
 - **The toolchain dogfoods itself** — the `*.trellis` sidecars
   co-located with source files in `cmd/` and `internal/` are the
   canonical worked examples in a Go codebase.
@@ -65,9 +64,11 @@ targets.
 
 ### Build and install the binary
 
-Requires Go 1.23+.
+Requires Go 1.23+, a C compiler for cgo and the sibling grammar checkout
+referenced by the local replacement in `go.mod`.
 
 ```sh
+git clone https://github.com/norlinga/tree-sitter-trellis.git
 git clone https://github.com/norlinga/trellis.git
 cd trellis
 go build -o ./trellis ./cmd/trellis
@@ -101,7 +102,7 @@ intentionally have no adjacent sources and fail reconciliation if included.
 
 ```sh
 ./trellis diff --base HEAD
-./trellis coverage internal --include '**/*.go' --exclude '**/*_test.go'
+./trellis coverage --check
 ./trellis reconcile --check internal
 ./trellis reconcile --check cmd
 ```
@@ -131,19 +132,27 @@ trellis reconcile payment.go --init --reason "Checked retry limits against the t
 The [inline fingerprints](spec/format.md#optional-review-fingerprints)
 work without Git. Only the diff command requires Git.
 
-### Run the test suite
+### Check Trellis itself
+
+The [coverage scope](.trellis-coverage) includes the Go implementation and
+the Lua and TypeScript editor clients. Unit tests attach to the contracts
+they exercise. The graph models dependencies between workspace units.
+Third-party APIs described in the contracts do not have local providers.
 
 ```sh
 go test ./...
+./trellis coverage --check
+./trellis graph build cmd internal editors/neovim editors/vscode/src
+./trellis lint cmd internal editors/neovim editors/vscode/src
+for root in cmd internal editors/neovim editors/vscode/src; do
+  ./trellis reconcile --check --require "$root" || exit 1
+done
+./examples/review/run.sh
 ```
 
-The repo dogfoods its own format. Linting the toolchain's source-file
-sidecars should be clean:
-
-```sh
-./trellis lint cmd internal
-# → 0 error(s), 0 warning(s)
-```
+The graph summary reports unresolved handles even when the command exits
+successfully. Investigate any unresolved workspace dependency. The
+[adoption guide](docs/adoption.md) includes a CI check for this condition.
 
 ---
 
@@ -151,12 +160,16 @@ sidecars should be clean:
 
 ```
 trellis/
-  cmd/trellis/          # CLI entry point (main.go); subcommands wired here
+  cmd/trellis/          # CLI entry point
   internal/
+    cli/                # command registration and output
+    fingerprint/        # review inputs and inline metadata
     parser/             # tree-sitter binding wrapper; everything Trellis-aware goes through this
     graph/              # Provides:/Consumes: graph builder + queries
     lint/               # rule definitions, workspace loader, policy pack consumer
     lsp/                # Language Server (diagnostics, hover, definition)
+  docs/                 # philosophy and adoption guide
+  examples/review/      # executable review walkthrough
   spec/
     format.md           # the sidecar format reference
     policy.md           # the policy pack format reference
@@ -168,7 +181,7 @@ trellis/
     README.md           # install overview
     neovim/             # filetype + nvim-lspconfig client
     vscode/             # VS Code / Cursor extension (LSP client + TextMate grammar)
-  testdata/valid/       # sample sidecars (parse + lint clean)
+  testdata/valid/       # standalone parser and graph fixtures
   trellis               # built binary (gitignored)
 ```
 
@@ -187,11 +200,17 @@ Plus `*.trellis` sidecars co-located with source files throughout
 | `trellis graph downstream <file.trellis>` | Transitive `dependents` — blast radius |
 | `trellis graph orphans <paths>` | Sidecars whose `Provides:` have no consumer |
 | `trellis graph parse <file.trellis>` | Print the parsed S-expression tree |
-| `trellis lint <paths>` | Run all rules; non-zero exit on any error-severity diagnostic |
+| `trellis locate <handle> [paths] --json` | Find providers and their source anchors |
+| [`trellis diff [directory] --base HEAD`](spec/diff.md) | Compare the working tree with a Git revision and show direct consumers |
+| [`trellis reconcile [path] --check`](spec/reconcile.md) | Check reviewed files. Use a decision flag and reason to record one review |
+| [`trellis coverage [directory] --check`](spec/coverage.md) | Check source and sidecar pairs within a configured scope |
+| `trellis lint <paths>` | Check format, graph and design rules. Errors fail the command |
 | `trellis lsp` | Run the Language Server over stdio (consumed by editors) |
 
-All subcommands accept `--help`. Graph commands take **sidecar paths**
-(`foo.rb.trellis`), not source paths.
+All subcommands accept `--help`. Graph queries about one unit take a
+**sidecar path** such as `foo.rb.trellis`. Reconciliation also accepts the
+paired source path. Lint checks review age. Use reconciliation to check
+fingerprints.
 
 ---
 
@@ -235,20 +254,12 @@ when you open a folder, not a single file.
 
 ## Agent skill
 
-Drop `skill/TRELLIS_SKILL.md` into the agent's context for any
-Trellis-aware project. The skill is one self-contained Markdown document
-covering:
-
-- How to recognize a Trellis-aware repository.
-- Workflow gates: before creating a new file, before modifying an
-  existing one, after implementation.
-- The Consumes Discipline summary.
-- A CLI cheatsheet and a lint-rule remediation table.
-- A decision tree for the common situations.
-
-It is agent-agnostic: drop it wherever your agent system reads skill /
-rule files (`.claude/skills/`, `.cursor/rules/`, a generic `.agents/`
-directory at the project root, or anywhere your tooling collects them).
+Install the [agent skill](skill/TRELLIS_SKILL.md) where your agent reads
+project instructions. Include the relevant [language addendums](skill/addendums/).
+The skill covers handle naming, dependency selection, checks before editing,
+contract review and reconciliation. Refresh project-local copies when you
+upgrade the CLI. Keep local test commands and coverage boundaries in your
+project instructions.
 
 ---
 
@@ -288,11 +299,10 @@ go through both repos in lockstep.
 
 ## Contributing
 
-Two non-negotiables before opening a PR:
-
-1. `go test ./...` passes.
-2. `./trellis lint cmd internal` passes (the toolchain's own
-   sidecars stay clean).
+Run the [repository checks](#check-trellis-itself) before opening a PR.
+Review `trellis diff --base main` against the appropriate base. Reconcile
+each affected sidecar with a reason after checking the implementation and
+its tests. A shared test change can affect more than one sidecar.
 
 Beyond that:
 

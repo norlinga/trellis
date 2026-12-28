@@ -5,8 +5,9 @@ across the workspace. They are companion artifacts to `.trellis` sidecars:
 sidecars say what each unit *is*, policy files say which units *may
 depend on which other units*.
 
-This document is the format reference. The whitepaper §6.2/§6.3 covers the
-philosophy.
+Policies apply to declared graph edges. A missing dependency can hide a
+violation even when every source has a sidecar. Review changes to
+`Consumes:` and to layer and stability metadata in the [contract diff](diff.md).
 
 ---
 
@@ -180,6 +181,6 @@ in policy rules.
 
 ## Where to look next
 
-- **Format reference** — `spec/format.md`
-- **Whitepaper philosophy** — the whitepaper at the project website, §6
-- **Example pack** — `policies/examples/architecture.trellis-policy`
+- [Sidecar format](format.md)
+- [Project philosophy](../docs/philosophy.md)
+- [Example pack](../policies/examples/architecture.trellis-policy)
