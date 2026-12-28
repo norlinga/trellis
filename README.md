@@ -26,6 +26,7 @@ website (link TBD). This README is the operator's guide to the toolchain
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
 | Language server (`trellis lsp`) | v0.1 — diagnostics, hover, jump-to-definition |
 | Editor integrations (`editors/`) | Neovim + VS Code/Cursor |
+| Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 
 Pre-v1: the format and on-disk artifacts (sidecar grammar, policy file
@@ -37,7 +38,7 @@ calibration will move with dogfood feedback.
 ## What's in this repository
 
 - **The `trellis` CLI** — `cmd/trellis/`, with subcommands for graph
-  queries, linting, and starting the LSP.
+  queries, linting, contract review, coverage, and starting the LSP.
 - **The format spec** — `spec/format.md` (sidecars), `spec/policy.md`
   (policy packs).
 - **The agent skill** — `skill/TRELLIS_SKILL.md`. A single
@@ -91,6 +92,44 @@ trellis graph deps testdata/valid/create_subscription.rb.trellis
 # Find sidecars whose Provides have no consumer.
 trellis graph orphans testdata/valid
 ```
+
+### Review a change
+
+Use these read-only commands from the workspace root. The examples target
+this repository's implementation. The sample sidecars in `testdata/valid`
+intentionally have no adjacent sources and fail reconciliation if included.
+
+```sh
+./trellis diff --base HEAD
+./trellis coverage internal --include '**/*.go' --exclude '**/*_test.go'
+./trellis reconcile --check internal
+./trellis reconcile --check cmd
+```
+
+1. [Diff](spec/diff.md) shows changed terms and the previous and current
+   consumers. Read removed guarantees even when the tests pass.
+2. [Coverage](spec/coverage.md) finds missing specifications and missing
+   sources. Commit a `.trellis-coverage` file to share the scope. Add
+   `--check` to enforce complete pairing in that scope.
+3. [Reconcile](spec/reconcile.md) compares source, specification and
+   optional test fingerprints. Use `--require` to reject untracked sidecars
+   once every unit in the selected tree has a baseline.
+
+A **declared** contract records intent. A **reconciled** contract records
+the exact files someone reviewed together. A **verified** guarantee needs
+independent evidence, such as a passing test that checks that guarantee.
+Trellis tracks file changes and leaves verification to your test workflow.
+
+Add an optional `@test: "payment_test.go"` line for each relevant test file,
+relative to the sidecar. Review the implementation and run the tests.
+Record the first review with a reason specific to that decision.
+
+```sh
+trellis reconcile payment.go --init --reason "Checked retry limits against the timeout tests"
+```
+
+The [inline fingerprints](spec/format.md#optional-review-fingerprints)
+work without Git. Only the diff command requires Git.
 
 ### Run the test suite
 

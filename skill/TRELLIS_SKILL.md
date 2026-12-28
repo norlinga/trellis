@@ -133,6 +133,25 @@ Before modifying an existing source unit:
 5. After implementation, run `trellis lint <changed paths>`.
 6. Update `@reviewed:` when the contract surface changed.
 
+### Review implementation, contract and tests together
+
+When the workspace uses fingerprints, check the unit before editing. Keep
+pre-existing drift visible. Read the relevant tests, including any files
+linked by `@test`. Run them after the change. A link alone proves no behavior.
+
+Run `trellis diff --base HEAD` for local edits or use the agreed branch base.
+Review removed invariants, scenarios, links and consumers. Resolve a conflict
+against the intended behavior before changing a test or specification.
+
+Record a reviewed unit with `trellis reconcile <file>`, one decision flag
+and `--reason` explaining the evidence. Use `--init` for a first baseline,
+`--updated-contract` for changed contract bytes or `--unchanged-contract`
+for source or test changes that leave those bytes intact. Never refresh
+fingerprints solely to clear a check. Report any unresolved discrepancy.
+
+Check reconciliation in the application tree and run coverage with the
+project's scope. A clean result still requires the project's normal tests.
+
 ## Required Shape
 
 A minimal sidecar:
@@ -177,6 +196,9 @@ Feature: Payment Gateway
 
 ```sh
 trellis lint <paths>
+trellis diff --base HEAD
+trellis reconcile --check <path>
+trellis coverage <directory>
 trellis graph build <paths>
 trellis graph deps <file.trellis>
 trellis graph dependents <file.trellis>
