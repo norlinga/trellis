@@ -1,16 +1,22 @@
+@source-hash: "sha256:28133707f39824a5a5b94a430678e46a4e2e284424cf7a10e688a1e6a28e6087"
+@contract-hash: "sha256:1f6f2e3dc7635afe162d460a4d15b2219fc86a9c7d8984b7a92b2213a7b1e9fa"
+@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
+@reconciliation: "initial review: Checked discovery, deduplication and partial results for parse failures"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
+@test: "graph_test.go"
 @allow-many-consumes: "workspace loader composes parser + extractor + builder; coupling to those pipeline stages is structural and required for the load pass to be a single transactional operation"
 
 Feature: Workspace Loader
   "Discovers .trellis files under one or more roots, parses each, and assembles the graph."
 
   Provides:
-    - graph.Load
-    - graph.LoadResult
-    - graph.ParseError
+    - graph.Load @source("symbol:Load")
+    - graph.DiscoverTrellisFiles @source("symbol:DiscoverTrellisFiles")
+    - graph.LoadResult @source("symbol:LoadResult")
+    - graph.ParseError @source("symbol:ParseError")
 
   Consumes:
     - parser.ParseFile
@@ -22,7 +28,7 @@ Feature: Workspace Loader
   Invariants:
     - Load MUST NOT abort on per-file parse failures — failures are returned as ParseErrs alongside the partial graph
     - The walk MUST skip hidden directories (leading '.') below the root, so vendored caches do not dominate large repos
-    - The walk SHALL NOT follow symlinks (filepath.WalkDir behavior — preserved deliberately)
+    - Directory traversal MUST skip symlinked directories but may discover symlinked sidecar files
     - Returned Sidecars MUST be sorted by absolute path so CLI output and tests are stable
     - File paths in the returned graph SHALL be absolute (post-filepath.Abs)
     - Trees with HasError() true MUST be rejected at load time — Extract is only called on clean trees

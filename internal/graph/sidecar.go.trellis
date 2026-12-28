@@ -1,16 +1,21 @@
+@source-hash: "sha256:c5c5aab95c68ceaf56bb709efb9d31753bbaaddc5d8455dbbdbb890fa87b7a96"
+@contract-hash: "sha256:da8ec147e17081a0d4fcc384b60b7e209ec109aad35a385f2de65af32d2ac847"
+@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
+@reconciliation: "initial review: Checked path pairing and separation of anchors from handle identity"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
+@test: "graph_test.go"
 
 Feature: Sidecar Type
   "In-memory representation of one parsed .trellis file from the graph's perspective."
 
   Provides:
-    - graph.Sidecar
-    - graph.Entry
-    - graph.SourceAnchor
-    - graph.SourcePathFor
+    - graph.Sidecar @source("symbol:Sidecar")
+    - graph.Entry @source("symbol:Entry")
+    - graph.SourceAnchor @source("symbol:SourceAnchor")
+    - graph.SourcePathFor @source("symbol:SourcePathFor")
 
   Consumes:
     - graph.Handle

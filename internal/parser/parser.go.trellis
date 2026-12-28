@@ -1,21 +1,20 @@
+@source-hash: "sha256:0c648cf70013b99246c6a113c8ac802bebcf11a37b61fdb82eaffb71c46b092a"
+@contract-hash: "sha256:2db1df5e3f7537fde70b49df5814d0700d0c623d1a2402a9dee5aaa4aa345a3a"
+@verification-hash: "sha256:e3612e585695e1294db756b52eca000933f33149b5329cc6a086136b8613be94"
+@reconciliation: "initial review: Checked tree lifetime and the distinction between syntax and read errors"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
+@test: "parser_test.go"
 
 Feature: Parser Wrapper
   "Single Trellis-aware entry point over the tree-sitter-trellis Go binding; isolates upgrades."
 
   Provides:
-    - parser.Parse
-    - parser.ParseFile
-    - parser.Language
-
-  Consumes:
-    - tree_sitter_trellis.Language
-    - sitter.NewParser
-    - sitter.NewLanguage
-    - sitter.Parser
+    - parser.Parse @source("symbol:Parse")
+    - parser.ParseFile @source("symbol:ParseFile")
+    - parser.Language @source("symbol:Language")
 
   Invariants:
     - All Trellis-aware code in this repo MUST go through this package, never importing the binding directly
@@ -24,7 +23,7 @@ Feature: Parser Wrapper
     - Parse SHALL NOT cache or share parser instances across calls (one Parser per Parse, closed before return)
 
   OutOfScope:
-    - External-scanner support (slice 4 deferred to the linter — see TREE_SITTER_DECISIONS.md §slice-4)
+    - Grammar rules and recovery decisions belong to the Tree-sitter grammar
     - Incremental reparse (no editor consumer yet)
     - Concurrent parsing of one tree
 

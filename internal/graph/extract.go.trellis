@@ -1,19 +1,23 @@
+@source-hash: "sha256:ab27d4f1e4dbfbef406be8701112e02e5c1a4b62827c41e532474b9c966a1ceb"
+@contract-hash: "sha256:7b5c0995df2cc265f5b7c95bead928b4d9d0255dbd00e1cba326906f5aedcba3"
+@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
+@reconciliation: "initial review: Checked feature fields, handles and source anchors against the projection tests"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
-@allow-many-consumes: "AST-to-Sidecar projection adapter; per-method coupling to tree-sitter's Node API is the binding's surface, not this file's design — the alternative is a wrapper-of-a-wrapper that adds no value"
+@reviewed: 2026-12-28
+@test: "graph_test.go"
+@allow-many-consumes: "Projection constructs typed entries, source paths, handles and anchors for each sidecar."
 
 Feature: AST Projection
   "Walks a parsed Trellis tree and materializes the Sidecar fields the graph cares about."
 
   Provides:
-    - graph.Extract
-    - graph.ParseSourceAnchor
+    - graph.Extract @source("symbol:Extract")
+    - graph.ExtractHandle @source("symbol:ExtractHandle")
+    - graph.ParseSourceAnchor @source("symbol:ParseSourceAnchor")
 
   Consumes:
-    - sitter.Tree
-    - sitter.Node
     - graph.Sidecar
     - graph.Entry
     - graph.SourceAnchor
@@ -23,7 +27,7 @@ Feature: AST Projection
 
   Invariants:
     - Extract MUST NOT be called on a tree where HasError() is true — the parser is the source of truth for shape
-    - Extract SHALL produce only the Provides and Consumes lists; other context blocks are linter territory
+    - Extract MUST retain paths, feature name, summary and both handle lists
     - Source anchors MUST be extracted into Entry.SourceAnchor without modifying Entry.Handle
     - Description text MUST be preserved verbatim (whitespace-trimmed) and never interpreted
     - Extract SHOULD silently skip AST nodes it does not recognize, on the principle that the grammar may extend without breaking the extractor

@@ -1,23 +1,28 @@
+@source-hash: "sha256:d817f5c857039d6ebe252e5b7e79ffc82e37bc8013f97f97847db5e2722b8e02"
+@contract-hash: "sha256:6e839d7f213ecc713859c6880f14f8bc8e402eafa6e922e7550704b4fef209bb"
+@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
+@reconciliation: "initial review: Checked breadth-first traversal from provider to consumers and cycle handling"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
+@test: "graph_test.go"
 
 Feature: Dependency Graph
   "Builds the resolved Provides/Consumes graph and exposes the four core whitepaper queries."
 
   Provides:
-    - graph.Build
-    - graph.Graph
-    - graph.Edge
-    - graph.UnresolvedConsume
-    - graph.Graph.ProvidersOf
-    - graph.Graph.Lookup
-    - graph.Graph.Deps
-    - graph.Graph.Dependents
-    - graph.Graph.Downstream
-    - graph.Graph.Orphans
-    - graph.Graph.DuplicateProvides
+    - graph.Build @source("symbol:Build")
+    - graph.Graph @source("symbol:Graph")
+    - graph.Edge @source("symbol:Edge")
+    - graph.UnresolvedConsume @source("symbol:UnresolvedConsume")
+    - graph.Graph.ProvidersOf @source("symbol:ProvidersOf")
+    - graph.Graph.Lookup @source("symbol:Lookup")
+    - graph.Graph.Deps @source("symbol:Deps")
+    - graph.Graph.Dependents @source("symbol:Dependents")
+    - graph.Graph.Downstream @source("symbol:Downstream")
+    - graph.Graph.Orphans @source("symbol:Orphans")
+    - graph.Graph.DuplicateProvides @source("symbol:DuplicateProvides")
 
   Consumes:
     - graph.Sidecar
@@ -65,7 +70,7 @@ Feature: Dependency Graph
     Then the returned slice includes that Sidecar
 
   Scenario (happy-path): Downstream reaches transitive dependents
-    Given a chain A → B → C of resolved Consumes/Provides edges
+    Given B consumes A and C consumes B
     When Downstream is called on A
     Then the result contains both B and C
     And B appears before C (BFS order; closer dependents first)
@@ -73,7 +78,7 @@ Feature: Dependency Graph
   Scenario (edge): Downstream tolerates cycles
     Given a graph with a cycle A → B → A
     When Downstream is called on A
-    Then the result is finite and each sidecar appears at most once
+    Then the result is finite and A is excluded and B appears once
 
   Scenario (negative): Empty Provides is not orphaned
     Given a Sidecar with zero Provides entries

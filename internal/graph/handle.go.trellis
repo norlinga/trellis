@@ -1,24 +1,24 @@
+@source-hash: "sha256:8fb750afa213244cc015021e3bc53dd9f6ede03fb737ed0aef2ee3335741670f"
+@contract-hash: "sha256:f78b407a45ad5cb27e44644dbfe3cd6463ec2fd6777baf1619bda514c164f131"
+@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
+@reconciliation: "initial review: Checked exact identifier validation and typed handle rendering"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
-@reviewed: 2026-05-10
+@reviewed: 2026-12-28
+@test: "graph_test.go"
 
 Feature: Handle Type
   "Canonical name a sidecar uses for graph matching: kind + optional prefix + dotted path."
 
   Provides:
-    - graph.Handle
-    - graph.HandleKind
-    - graph.PathHandle
-    - graph.PrefixedHandle
-    - graph.Handle.String
-    - graph.Handle.Root
-    - graph.ParseHandleLiteral
-
-  Consumes:
-    - strings.Cut
-    - strings.IndexByte
-    - strings.Split
+    - graph.Handle @source("symbol:Handle")
+    - graph.HandleKind @source("symbol:HandleKind")
+    - graph.PathHandle @source("symbol:PathHandle")
+    - graph.PrefixedHandle @source("symbol:PrefixedHandle")
+    - graph.Handle.String @source("symbol:String")
+    - graph.Handle.Root @source("symbol:Root")
+    - graph.ParseHandleLiteral @source("symbol:ParseHandleLiteral")
 
   Invariants:
     - Handle equality MUST be bit-for-bit on Kind, Prefix, and Path — case-sensitive

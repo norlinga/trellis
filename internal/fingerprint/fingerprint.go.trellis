@@ -1,7 +1,7 @@
 @source-hash: "sha256:6b6c21896de66fc0b7bcf963cb9252002a3f3a9e948bfcec35ef660249df71d9"
-@contract-hash: "sha256:e7c6f305583de68e411c11dbe24b4a7129ee32a289765f600227598ca30adcfa"
+@contract-hash: "sha256:00709eb8d9b394850864b707b269748e93335994f10cda274ed1e711df9d5fab"
 @verification-hash: "sha256:09b4c6dfbf8d312958546bb2f2eee452e4e2c556b35a8b0f82f97d26ec955600"
-@reconciliation: "initial review: Reviewed digest inputs and independent drift tests"
+@reconciliation: "updated contract: Documented input comparison and contract change detection used by review commands"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -12,15 +12,18 @@ Feature: Review fingerprints
   "Records the exact implementation, contract and optional tests reviewed together."
 
   Provides:
-    - fingerprint.InspectWithin
-    - fingerprint.State.Status
-    - fingerprint.State.Render
+    - fingerprint.InspectWithin @source("symbol:InspectWithin")
+    - fingerprint.State.SameInputs @source("symbol:SameInputs")
+    - fingerprint.State.ContractChanged @source("symbol:ContractChanged")
+    - fingerprint.State.Status @source("symbol:Status")
+    - fingerprint.State.Render @source("symbol:Render")
 
   Consumes:
     - parser.Parse
 
   Invariants:
     - Administrative review metadata MUST NOT change the contract digest
+    - SameInputs MUST compare all three current digests across inspections
     - A test link MUST resolve inside the inspection root
     - Matching fingerprints MUST NOT be presented as evidence of test execution
 
