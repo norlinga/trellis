@@ -1,4 +1,5 @@
 @owner: TrellisProject
+@allow-many-consumes: "The root registers each independent command and delegates execution."
 @stability: stable
 @since: 2026-05-09
 @reviewed: 2026-05-10
@@ -13,6 +14,7 @@ Feature: CLI Root Command
     - cli.newGraphCmd
     - cli.newLocateCmd
     - cli.newReconcileCmd
+    - cli.newDiffCmd
     - cobra.Command
 
   Invariants:

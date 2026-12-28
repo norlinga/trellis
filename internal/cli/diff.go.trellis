@@ -1,0 +1,41 @@
+@source-hash: "sha256:c133b087561c19edc486798c606a0f8eebbbf50db88dc0733d016576f1f52a9a"
+@contract-hash: "sha256:84fca6c5f5560d86c5907ee713af68e08d22deb91f9ad637e96d1676e9104217"
+@verification-hash: "sha256:f2912ca746acdcfed1ed36c689907fce4a0e52c5417b9f27b10d036df96b2390"
+@reconciliation: "initial review: Reviewed removed guarantees and consumer reporting against Git history"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "diff_test.go"
+
+Feature: Contract Diff
+  "Shows which guarantees changed between a Git revision and the working tree and who depends on each changed unit."
+
+  Provides:
+    - cli.newDiffCmd @source("symbol:newDiffCmd")
+
+  Consumes:
+    - parser.Parse
+    - graph.Extract
+    - graph.Build
+    - graph.Graph.Dependents
+
+  Invariants:
+    - Removed contracts MUST retain their previous direct consumers in the report
+    - Removed invariants and scenarios MUST remain visible even after reconciliation
+    - Review dates and fingerprints MUST NOT count as changed contract terms
+    - Test references MUST NOT imply that the tests passed
+
+  OutOfScope:
+    - Determining whether a change was justified
+    - Running tests or writing reviewed fingerprints
+
+  Scenario (happy-path): A provider drops a guarantee
+    Given a provider has an invariant and a negative scenario
+    When both are removed
+    Then the report MUST show the deleted wording and identify the direct consumers
+
+  Scenario (negative): Malformed contract
+    Given a sidecar in either version cannot be parsed
+    When a comparison is requested
+    Then the command MUST fail

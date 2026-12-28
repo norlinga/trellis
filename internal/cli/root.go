@@ -17,6 +17,7 @@ func NewRootCmd() *cobra.Command {
 	root.AddCommand(newLocateCmd())
 	root.AddCommand(newLintCmd())
 	root.AddCommand(newReconcileCmd())
+	root.AddCommand(newDiffCmd())
 	root.AddCommand(newLspCmd())
 	return root
 }
