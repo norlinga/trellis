@@ -1,0 +1,38 @@
+@source-hash: "sha256:1c0fe313e383f2d712f2e867944de56c1f9d6e8ba1deeef5ff24d69b538a0131"
+@contract-hash: "sha256:1dc3c08ab82964d498b01014d1ad2c6d901b506ae38e72fae1d800c8ef4de55c"
+@verification-hash: "sha256:c6e9f9753694360cb1c4c1f5d854bc82f63547c78c0e09aca6aaa0cd1cd1681d"
+@reconciliation: "initial review: Checked policy discovery, origin tracking and error recovery against policy tests"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "policy_test.go"
+
+Feature: Architecture policy packs
+  "Discovers and parses policy files while preserving each rule's origin for diagnostics."
+
+  Provides:
+    - lint.Policy @source("symbol:Policy")
+    - lint.PolicyRule @source("symbol:PolicyRule")
+    - lint.PolicyParseError @source("symbol:PolicyParseError")
+    - lint.ParsePolicy @source("symbol:ParsePolicy")
+    - lint.LoadPolicyFile @source("symbol:LoadPolicyFile")
+    - lint.MergePolicies @source("symbol:MergePolicies")
+    - lint.DiscoverPolicyFiles @source("symbol:DiscoverPolicyFiles")
+
+  Invariants:
+    - Directory walks MUST skip hidden and examples subdirectories and return sorted unique policy paths
+    - The layer_dependencies and stability_tiers sections MUST accept indented MUST NOT consume and MAY consume predicates with source and target labels
+    - Each accepted rule MUST retain its path and one-based line number, with line zero reserved for file read errors
+    - Unknown section headers MUST stop the file, while malformed predicates MUST allow later valid entries
+    - Merging MUST append each section in input order and skip nil policies
+
+  Scenario (happy-path): Shared policy
+    Given two files declare layer rules
+    When the policies merge
+    Then the merged layer list retains both rules and their original locations
+
+  Scenario (negative): Invalid predicate
+    Given a malformed predicate precedes a valid restriction in a known section
+    When the parser reads the file
+    Then the result includes the error and the later restriction

@@ -1,0 +1,41 @@
+@source-hash: "sha256:9fcf9e1a86b41850f186d9997900cd6d9d9d705f382e1c64ed5d56690ee52c6f"
+@contract-hash: "sha256:fc68a4d0e940511a192433d66688f6de90b714e93e0368cb981fef21604dee75"
+@verification-hash: "sha256:e97c6e6a7e99bd08fa49bff09029e169aaabd1b417491bb7b4cf9d5def8a2672"
+@reconciliation: "initial review: Checked threshold boundaries, negative scenario requirements and targeted exceptions"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "lint_test.go"
+@test: "overrides_test.go"
+
+Feature: Design checks
+  "Detects oversized features, high coupling and missing behavioral constraints."
+
+  Provides:
+    - lint.ScenarioCount @source("symbol:ScenarioCount")
+    - lint.ConsumesCount @source("symbol:ConsumesCount")
+    - lint.MissingNegativeScenario @source("symbol:MissingNegativeScenario")
+    - lint.MissingInvariants @source("symbol:MissingInvariants")
+
+  Consumes:
+    - lint.Rule
+    - lint.File.HasOverride
+    - graph.Sidecar
+
+  Invariants:
+    - Scenario and dependency counts MUST warn at the configured lower bound and error at the upper bound
+    - Scenario count MUST include every scenario, including those without a kind
+    - A missing negative scenario MUST warn only when at least one scenario exists and none uses the exact negative kind
+    - A feature without an Invariants block MUST warn
+    - Each check MUST honor only its own exception key
+
+  Scenario (happy-path): Small feature
+    Given a feature with invariants, a negative scenario and counts below the limits
+    When the design checks run
+    Then no design warnings appear
+
+  Scenario (negative): Too many dependencies
+    Given a feature reaches the dependency error limit without an exception
+    When the coupling check runs
+    Then consumes-count reports an error at the dependency block

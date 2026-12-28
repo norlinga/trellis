@@ -1,0 +1,34 @@
+@source-hash: "sha256:b2c5e137c58cc387bc87821a9aa8f5618af82add08a76cfc6e1ace7e590de6e0"
+@contract-hash: "sha256:ab8630dab7603c8d9994b8486e12455f132637aa19c125286ef5e9133f872715"
+@verification-hash: "sha256:d8c561cec49334981f07aed03b0bfd95b4586138d962c581650f2229693eb1bb"
+@reconciliation: "initial review: Checked quoted override extraction, key presence and retained explanations"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "overrides_test.go"
+
+Feature: Rule exceptions
+  "Exposes quoted explanations that individual rules can use to recognize an explicit exception."
+
+  Provides:
+    - lint.extractOverrides @source("symbol:extractOverrides")
+    - lint.File.HasOverride @source("symbol:HasOverride")
+
+  Consumes:
+    - lint.File
+
+  Invariants:
+    - An exception MUST have a key beginning with @allow- and a quoted value
+    - The stored explanation MUST omit its surrounding quotes
+    - HasOverride MUST check key presence even for an empty quoted explanation
+
+  Scenario (happy-path): Justified exception
+    Given a quoted explanation for @allow-many-consumes
+    When the loader extracts overrides
+    Then the matching rule can see the key and the preserved explanation
+
+  Scenario (negative): Unquoted exception
+    Given an identifier value for @allow-many-consumes
+    When the loader extracts overrides
+    Then the coupling check remains active

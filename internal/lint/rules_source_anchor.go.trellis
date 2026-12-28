@@ -1,15 +1,24 @@
+@source-hash: "sha256:51bf54f08b60a16e1ceccdb4a4bf6429181eb53e0c6a11189a8e54f0a78ad2dc"
+@contract-hash: "sha256:655915345a8f04a36b61e64902847234ad27cd7d136bc0c42334d06dd52eb09f"
+@verification-hash: "sha256:28354fcbbf1fd8cb9b73e80aaf608acb55d6a34fbbce5534a07af18d002bbda8"
+@reconciliation: "initial review: Reviewed anchor shapes, line bounds and handling of both entry types"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-24
-@reviewed: 2026-05-24
+@reviewed: 2026-12-28
+@test: "lint_test.go"
 
 Feature: Source Anchor Lint Rule
   "Validates the basic shape of @source(...) anchor metadata without interpreting language-specific source files."
 
   Provides:
-    - lint.SourceAnchorShape
+    - lint.SourceAnchorShape @source("symbol:SourceAnchorShape")
+
+  Consumes:
+    - lint.Rule
 
   Invariants:
+    - Both provided and consumed entries MUST warn on an empty target or an invalid kind
     - Source anchor validation MUST NOT mutate or normalize handle identity
     - Source anchors MUST use 'kind:target' shape so CLI and LSP consumers can expose stable semantic fields
     - The 'line' anchor kind MUST use positive one-indexed line numbers or ranges

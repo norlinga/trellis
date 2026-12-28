@@ -1,0 +1,38 @@
+@source-hash: "sha256:f5fc9569d2db692780b69cca0c8dd90c5e559fa20fcfa9ccaf54bed59f42e0c0"
+@contract-hash: "sha256:febb53ab102e6de65c8f3e8e37065c5ad2a3864b98893b80fc77263721a379f2"
+@verification-hash: "sha256:1242546588583c3c2b97fa1254ce5d30ad7227d1f2c4745ac1dabb5c86727d4a"
+@reconciliation: "initial review: Checked denied edge direction, label lookup and location of policy errors"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "rules_policy_test.go"
+
+Feature: Architecture checks
+  "Tests declared layer and stability restrictions against resolved consumer to provider edges."
+
+  Provides:
+    - lint.LayerViolation @source("symbol:LayerViolation")
+    - lint.StabilityViolation @source("symbol:StabilityViolation")
+
+  Consumes:
+    - graph.Graph
+    - lint.Policy
+    - lint.File.FrontmatterValue
+    - lint.buildHandleLocations
+
+  Invariants:
+    - Each matching prohibition MUST produce an error and permissions MUST remain informational
+    - A missing label at either endpoint MUST skip the edge for that dimension
+    - Each error MUST name the consumed handle and the policy file and line
+    - A violation MUST point to the consumer handle location or the start of the consumer file if unavailable
+
+  Scenario (happy-path): Unlabeled endpoint
+    Given a consumer lacks a layer label
+    When a layer restriction is evaluated
+    Then the edge is skipped for that dimension
+
+  Scenario (negative): Denied dependency
+    Given a stable consumer references an experimental provider and a policy forbids it
+    When the stability rule runs
+    Then policy-stability-violation reports an error on the consumer

@@ -1,0 +1,39 @@
+@source-hash: "sha256:7677d0529ca8e4470fdf3451924508eeec7d0d05cc3a5dd51f6fae2d7157411d"
+@contract-hash: "sha256:3b35c8f584fc6f531a251e14c93728f572f21a0ff574740cc9737d14a7988a71"
+@verification-hash: "sha256:fd5aefe5ece5576fc8f24a40e138628bf8bded85b27125a93885bc03876e89c9"
+@reconciliation: "initial review: Checked editor buffer handling, failure codes and exclusion of workspace rules"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@allow-many-consumes: "The editor entry point combines parsing, graph extraction, metadata and the file-only rules in one pass."
+@test: "single_test.go"
+
+Feature: Single file diagnostics
+  "Checks an in-memory document without requiring a workspace, an adjacent source or any other sidecar."
+
+  Provides:
+    - lint.LintSingleFile @source("symbol:LintSingleFile")
+
+  Consumes:
+    - parser.Parse
+    - graph.Extract
+    - lint.extractOverrides
+    - lint.extractFrontmatter
+    - lint.PerFileLinter
+    - lint.Linter.Lint
+
+  Invariants:
+    - The check MUST use the supplied bytes and run only per-file rules
+    - Parser, syntax and extraction failures MUST stop analysis with a single error at the file start using parse-failed, parse-error and extract-failed respectively
+    - A successfully allocated syntax tree MUST be released even when analysis fails
+
+  Scenario (happy-path): Incomplete workspace
+    Given a valid buffer consumes a handle defined elsewhere
+    When the editor requests diagnostics
+    Then the result contains no broken-link diagnostic
+
+  Scenario (negative): Syntax error
+    Given a malformed buffer
+    When the editor requests diagnostics
+    Then the only result is parse-error at line one column one

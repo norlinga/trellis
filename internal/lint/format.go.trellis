@@ -1,0 +1,36 @@
+@source-hash: "sha256:fc5ab5cadef50572f7870a3a07b24f4368b9c58d91aebaa8f9cf153e92cf0b91"
+@contract-hash: "sha256:5d2de1209e7aba0ee28dccd087f9f81683134b762d2a3000a0f2c5c8c13cd58f"
+@verification-hash: "sha256:28354fcbbf1fd8cb9b73e80aaf608acb55d6a34fbbce5534a07af18d002bbda8"
+@reconciliation: "initial review: Checked stable diagnostic ordering, output fields and severity totals"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "lint_test.go"
+
+Feature: Diagnostic output
+  "Sorts diagnostics for display, prints each finding and counts findings by severity."
+
+  Provides:
+    - lint.SortDiagnostics @source("symbol:SortDiagnostics")
+    - lint.Format @source("symbol:Format")
+    - lint.Summary @source("symbol:Summary")
+    - lint.Summarize @source("symbol:Summarize")
+
+  Consumes:
+    - lint.Diagnostic
+
+  Invariants:
+    - Sorting MUST order by path, start line, start column and rule code, preserving ties
+    - Format MUST preserve input order and print path, line, column, severity, bracketed code and message on one line per finding
+    - Unknown severities MUST NOT increase any count
+
+  Scenario (happy-path): Mixed findings
+    Given a warning and two errors
+    When the caller requests a summary
+    Then the summary contains two errors, one warning and zero info findings
+
+  Scenario (negative): Unrecognized severity
+    Given a finding with an unknown severity
+    When the caller formats and summarizes it
+    Then the line shows unknown and the counts remain zero

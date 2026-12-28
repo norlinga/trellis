@@ -1,0 +1,41 @@
+@source-hash: "sha256:bc64d8a0e8db10150074c69e63728a53a4a78cd7ae1080223678cc6234553565"
+@contract-hash: "sha256:a8ffee9c3f8b0e0db67668d7aad803158caea6d6c65aaba3680681a6a5091d3f"
+@verification-hash: "sha256:039fcf2164c1f522e16453ee4356ba612912736822c99584756a429c7ecd09e7"
+@reconciliation: "initial review: Checked unresolved handle exemptions, duplicate ownership and source presence checks"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "workspace_test.go"
+
+Feature: Workspace consistency
+  "Locates missing providers, duplicate ownership and sidecars without sources."
+
+  Provides:
+    - lint.BrokenLink @source("symbol:BrokenLink")
+    - lint.NewBrokenLink @source("symbol:NewBrokenLink")
+    - lint.DuplicateProvides @source("symbol:DuplicateProvides")
+    - lint.OrphanSourceFile @source("symbol:OrphanSourceFile")
+    - lint.buildHandleLocations @source("symbol:buildHandleLocations")
+
+  Consumes:
+    - graph.Graph.DuplicateProvides
+    - graph.ExtractHandle
+    - graph.Handle.Root
+    - lint.File.HasOverride
+
+  Invariants:
+    - An unresolved handle MUST warn unless it is a path rooted at a configured external prefix
+    - Each duplicate provider MUST receive a duplicate-provides error
+    - Handle diagnostics MUST use the first matching entry in the file or fall back to the start of the file
+    - A nonempty source path that fails the file status check MUST warn unless @allow-orphan-source applies
+
+  Scenario (happy-path): External library
+    Given a path starts with an exempt library prefix
+    When the graph has no matching provider
+    Then the broken-link rule emits no warning
+
+  Scenario (negative): Duplicate ownership
+    Given two sidecars provide the same handle
+    When workspace rules run
+    Then both providers receive an error

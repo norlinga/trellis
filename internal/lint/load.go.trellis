@@ -1,0 +1,47 @@
+@source-hash: "sha256:e26654fb90bfedbe7c03e019becae3208bae73a7d401ef38dc36faa41f5518dd"
+@contract-hash: "sha256:59684fc3e3dde03fa6ebdc6e145c4807906c49936318089bf80cf0a2a05fbb8d"
+@verification-hash: "sha256:cf52dc4e69c9d1abe87e12c65bcea7cc5234b4868178d37f63f4627974515fde"
+@reconciliation: "initial review: Checked workspace ownership, valid file retention and separate policy failures"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@allow-many-consumes: "The workspace loader joins file discovery, parsing, metadata extraction, graph construction and policy loading."
+@test: "workspace_test.go"
+@test: "rules_policy_test.go"
+
+Feature: Lint workspace
+  "Combines parsed files, graph edges and policy packs into one workspace that owns the retained syntax trees."
+
+  Provides:
+    - lint.Workspace @source("symbol:Workspace")
+    - lint.LoadWorkspace @source("symbol:LoadWorkspace")
+    - lint.Workspace.Close @source("symbol:Close")
+
+  Consumes:
+    - graph.DiscoverTrellisFiles
+    - parser.ParseFile
+    - graph.Extract
+    - graph.Build
+    - lint.extractOverrides
+    - lint.extractFrontmatter
+    - lint.DiscoverPolicyFiles
+    - lint.LoadPolicyFile
+    - lint.MergePolicies
+    - lint.File
+
+  Invariants:
+    - Sidecar discovery failure MUST abort loading
+    - Read, syntax or extraction failures MUST enter ParseErrs without adding those files to the graph
+    - Policy errors MUST remain separate from sidecar errors and valid policy entries MUST still merge
+    - Close MUST release and clear retained trees and tolerate repeated calls
+
+  Scenario (happy-path): Complete workspace
+    Given a consumer, a provider and a layer restriction
+    When the workspace loads
+    Then rules can inspect the resolved edge, both files and the merged policy
+
+  Scenario (negative): Invalid sidecar
+    Given one malformed and one valid file
+    When the workspace loads
+    Then the valid file remains available alongside a parse error

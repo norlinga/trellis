@@ -1,0 +1,35 @@
+@source-hash: "sha256:06b30a60bdbfe26fceaab852a63841ebb2b0d41963937f4f86a1cc38d41b8688"
+@contract-hash: "sha256:1b19ed013fd2dd3e172f49db48bfc0de700755a388afaf25eb18cb66e52dfb17"
+@verification-hash: "sha256:28354fcbbf1fd8cb9b73e80aaf608acb55d6a34fbbce5534a07af18d002bbda8"
+@reconciliation: "initial review: Checked required key reporting, canonical names and alias suggestions"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "lint_test.go"
+
+Feature: Metadata and scenario conventions
+  "Warns about omitted metadata and noncanonical scenario kinds without changing the input."
+
+  Provides:
+    - lint.FrontmatterRequiredKeys @source("symbol:FrontmatterRequiredKeys")
+    - lint.ScenarioKindCanonical @source("symbol:ScenarioKindCanonical")
+
+  Consumes:
+    - lint.Rule
+
+  Invariants:
+    - Each absent key among @owner, @stability, @since and @reviewed MUST yield its own frontmatter-missing-required warning
+    - The canonical kinds MUST include happy-path, negative, edge, regression, security and performance
+    - An explicit noncanonical kind MUST warn on the kind token and suggest a replacement for a known alias
+    - An omitted scenario kind MUST NOT cause a scenario-kind-canonical warning
+
+  Scenario (happy-path): Canonical kind
+    Given a scenario uses security
+    When the kind check runs
+    Then the scenario passes
+
+  Scenario (negative): Alias
+    Given a scenario uses failure
+    When the kind check runs
+    Then the warning suggests negative

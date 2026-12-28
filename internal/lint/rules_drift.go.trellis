@@ -1,0 +1,35 @@
+@source-hash: "sha256:42e3c327dbe730ecd06b2b2684e5ab0ad57c1c5dc628b54981dd737be4ae064b"
+@contract-hash: "sha256:0bb0274c90c97532a679c2df9c890f6f6a897f5d011f41919c56955b4222180b"
+@verification-hash: "sha256:28354fcbbf1fd8cb9b73e80aaf608acb55d6a34fbbce5534a07af18d002bbda8"
+@reconciliation: "initial review: Checked UTC date parsing, warning and error boundaries and diagnostic placement"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@test: "lint_test.go"
+
+Feature: Review age
+  "Flags aging review dates independently of implementation and test fingerprints."
+
+  Provides:
+    - lint.StaleReviewed @source("symbol:StaleReviewed")
+    - lint.NewStaleReviewed @source("symbol:NewStaleReviewed")
+
+  Consumes:
+    - lint.Rule
+
+  Invariants:
+    - Age MUST use elapsed time from UTC midnight on the first valid ISO review date
+    - The default stale-reviewed diagnostic MUST warn at 180 days and become an error at 365 days
+    - A diagnostic MUST point at the date value
+    - Missing or invalid dates MUST NOT trigger this rule
+
+  Scenario (happy-path): Recent review
+    Given a review date ten days before the reference time
+    When the default age check runs
+    Then the rule emits no finding
+
+  Scenario (negative): Overdue review
+    Given the date reaches 365 days of age
+    When the default age check runs
+    Then stale-reviewed reports an error on the date

@@ -1,0 +1,69 @@
+@source-hash: "sha256:9b44a74657d52b325739b90a2b292f334f73a199e384293aeea870c8b39fae3d"
+@contract-hash: "sha256:0c68395de92fe6ff44e197724aca89194a296d63480d213c0df755ed5f5531c2"
+@verification-hash: "sha256:c1454d6fbd7e8ae50a3b61f3a48977994321dbe2d692af379451699d01310911"
+@reconciliation: "initial review: Checked diagnostic positions, rule registration, default thresholds and policy opt-in"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-05-10
+@reviewed: 2026-12-28
+@allow-many-consumes: "The linter registers each independent rule so a change to any default check affects the exported rule set."
+@test: "lint_test.go"
+@test: "single_test.go"
+@test: "rules_policy_test.go"
+
+Feature: Lint execution
+  "Collects diagnostics from ordered file and workspace rules and selects defaults for editor and workspace use."
+
+  Provides:
+    - lint.Severity @source("symbol:Severity")
+    - lint.Position @source("symbol:Position")
+    - lint.Range @source("symbol:Range")
+    - lint.Diagnostic @source("symbol:Diagnostic")
+    - lint.File @source("symbol:File")
+    - lint.Rule @source("symbol:Rule")
+    - lint.WorkspaceRule @source("symbol:WorkspaceRule")
+    - lint.Linter @source("symbol:Linter")
+    - lint.Linter.AddRule @source("symbol:AddRule")
+    - lint.Linter.AddWorkspaceRule @source("symbol:AddWorkspaceRule")
+    - lint.New @source("symbol:New")
+    - lint.PerFileLinter @source("symbol:PerFileLinter")
+    - lint.Default @source("symbol:Default")
+    - lint.Linter.Lint @source("symbol:Lint")
+    - lint.Linter.AddPolicyRules @source("symbol:AddPolicyRules")
+    - lint.RangeFromNode @source("symbol:RangeFromNode")
+    - lint.FileStart @source("symbol:FileStart")
+
+  Consumes:
+    - graph.Graph
+    - graph.Sidecar
+    - lint.FrontmatterRequiredKeys
+    - lint.ScenarioKindCanonical
+    - lint.MissingNegativeScenario
+    - lint.MissingInvariants
+    - lint.ScenarioCount
+    - lint.ConsumesCount
+    - lint.SourceAnchorShape
+    - lint.NewStaleReviewed
+    - lint.NewBrokenLink
+    - lint.DuplicateProvides
+    - lint.OrphanSourceFile
+    - lint.LayerViolation
+    - lint.StabilityViolation
+    - lint.Policy
+
+  Invariants:
+    - Diagnostic positions MUST use one-based lines and columns
+    - Lint MUST run all file rules in registration order for each file before running each workspace rule once
+    - PerFileLinter MUST include format, design, anchor and age rules with scenario thresholds of 10 and 15 and dependency thresholds of 5 and 8
+    - Default MUST add broken links, duplicate providers and missing source checks
+    - Policy registration MUST add one workspace rule for each nonempty policy section
+
+  Scenario (happy-path): Selective policy
+    Given a policy with only layer rules
+    When the caller adds the policy to the default linter
+    Then only the layer check joins the existing rules
+
+  Scenario (negative): Invalid input across scopes
+    Given a file with missing invariants and a duplicate provider
+    When the default linter runs
+    Then both diagnostics survive in file then workspace order
