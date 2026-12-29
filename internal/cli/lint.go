@@ -18,10 +18,7 @@ func newLintCmd() *cobra.Command {
 			"'path:line:col: severity [code] message'. Exits 1 if any error-severity " +
 			"diagnostic was emitted; warnings alone do not affect the exit code.",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			roots := args
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args)
 			ws, err := lint.LoadWorkspace(roots...)
 			if err != nil {
 				return err

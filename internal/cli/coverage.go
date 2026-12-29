@@ -27,7 +27,7 @@ func newCoverageCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			root := "."
 			if len(args) != 0 {
-				root = args[0]
+				root = physical(args[0])
 			}
 			return reportCoverage(cmd, root, scope, check)
 		},

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/norlinga/trellis/internal/changes"
+	"github.com/norlinga/trellis/internal/fingerprint"
 	"github.com/norlinga/trellis/internal/graph"
 	"github.com/spf13/cobra"
 )
@@ -23,7 +24,7 @@ func newDiffCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir := "."
 			if len(args) > 0 {
-				dir = args[0]
+				dir = physical(args[0])
 			}
 			return diffContracts(cmd.OutOrStdout(), dir, base)
 		},
@@ -52,7 +53,8 @@ func consumers(g *graph.Graph, name string) string {
 }
 
 func diffContracts(out io.Writer, dir, base string) error {
-	dir, err := filepath.Abs(dir)
+	// Git compares real folders, and names files relative to them.
+	dir, err := fingerprint.RealDir(dir)
 	if err != nil {
 		return err
 	}

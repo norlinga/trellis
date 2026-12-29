@@ -1,7 +1,7 @@
-@source-hash: "sha256:84b070d49159397e78bdd9412c42d1812961466471396bda0b8c201a08540123"
-@contract-hash: "sha256:b5f81f2c692cc8d4cadf1d3f125f43ea30182aa513dcc47f7d4a4e6a4c146e97"
+@source-hash: "sha256:d5dab5a8eaba1d8656c2069c9d344d80b972c8ed189c7daf803df17f69418d40"
+@contract-hash: "sha256:9091523abb271f99e4fd563eb0f923e20561658544106111583c061ca62f1bb7"
 @verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
-@reconciliation: "initial review: Checked all six graph commands including downstream traversal and parse failure reporting"
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09
@@ -16,6 +16,9 @@ Feature: Graph Subcommands
     - cli.newGraphCmd @source("symbol:newGraphCmd")
 
   Consumes:
+    - fingerprint.RealDir
+    - cli.physical
+    - cli.searchRoots
     - parser.ParseFile
     - graph.Load
     - graph.Graph.Lookup

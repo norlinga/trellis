@@ -1,7 +1,7 @@
-@source-hash: "sha256:db2a543254c314610dc894c609629235ffd31151763af6d04424ac9ba4c92a48"
-@contract-hash: "sha256:4ba1255219462c2c422f201a54eee3531e732713cc4da18a8aea28b67ffe8966"
+@source-hash: "sha256:42e02ce1593ca84227c860aa060c7bfa14d3195d885f5d37da45b83cd0d40f49"
+@contract-hash: "sha256:e22aba963c29c0df7f0a7f24725e2044ad8bfcf3110166821747ecb6fe07f241"
 @verification-hash: "sha256:a936db49459bd4511f5fa50dddc953d8f03c0d93fd13819b3654157a811c69d1"
-@reconciliation: "updated contract: CLI tests pass with the shared discovery implementation and existing exit rules."
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -15,6 +15,7 @@ Feature: Specification Coverage
     - cli.newCoverageCmd @source("symbol:newCoverageCmd")
 
   Consumes:
+    - cli.physical
     - coverage.Scope.Discover
     - fingerprint.InspectWithin
     - fingerprint.State.Status

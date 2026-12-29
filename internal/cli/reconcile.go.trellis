@@ -1,7 +1,7 @@
-@source-hash: "sha256:5db743906c79f3ea2c3699325e05b24ecede0653e0f09339f74f5440116b039a"
-@contract-hash: "sha256:54011fd1c9029dde8eefe4ba2f231bbd6064e41e24a67d5658a63ccaf1173f9f"
+@source-hash: "sha256:297ea3c66777fbf38c6a3cebf6b4a3380b5996d621b70dfd107f04e7c021a0fe"
+@contract-hash: "sha256:b3a045527d28b8d80a52698eedea685c8fa69168768b3a251a95ca7709cd6135"
 @verification-hash: "sha256:d17206f3f4837a8aa3602aaf37232f3b283060a13b4a374e33a6332177879279"
-@reconciliation: "updated contract: The write target is the file that the operating system resolves. Checked with link/.. and linked working directory tests"
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @allow-many-consumes: "The review command discovers sidecars, checks all review inputs, and writes only a consistent decision."
 @owner: TrellisProject
 @stability: experimental
@@ -20,7 +20,7 @@ Feature: Reconcile reviewed files
     - fingerprint.State.ContractChanged
     - fingerprint.State.SameInputs
     - fingerprint.InspectWithin
-    - fingerprint.RealDir
+    - cli.physical
     - fingerprint.State.Render
     - fingerprint.State.Status
     - fingerprint.State.ReviewID

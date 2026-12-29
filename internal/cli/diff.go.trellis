@@ -1,7 +1,7 @@
-@source-hash: "sha256:affe2bb9180ec1f158292bf80e609ce19e0d57495ebebe36f5ed8b27461b9643"
-@contract-hash: "sha256:fae4bcf46db11fc63927f9b5834e1ca24c86424113fd011dbbdbab525ce67937"
+@source-hash: "sha256:b9fde60494513b50e15f3fb1f4a870ef5aefb7d49445b5c94d1b9b8dfa269143"
+@contract-hash: "sha256:dc8310daf608cf9658933d0c5582905b2e29a7796530cd304dcf542342a91cc6"
 @verification-hash: "sha256:417bb66720120821ea9a3200694d282da5b70d63cd51d88a10eefc379eb906c7"
-@reconciliation: "updated contract: The Git comparison moved to the changes package. Output matches the previous version"
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @allow-many-consumes: "Comparing two graph snapshots requires file discovery, parsing, source pairing and consumer lookup."
 @owner: TrellisProject
 @stability: experimental
@@ -16,6 +16,8 @@ Feature: Contract Diff
     - cli.newDiffCmd @source("symbol:newDiffCmd")
 
   Consumes:
+    - cli.physical
+    - fingerprint.RealDir
     - changes.Open
     - changes.Baseline.Contracts
     - changes.Baseline.CompareWorkingTree

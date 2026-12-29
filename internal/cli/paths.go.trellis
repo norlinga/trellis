@@ -1,0 +1,34 @@
+@source-hash: "sha256:071d2a199545372cf86a230f7bfb04179313efa898bd6d45a0d463257db52a8e"
+@contract-hash: "sha256:156c59ffc6e4e9f94ff368d915a5e16fa9e48abae5d56556ae5e7cdbdf0ec667"
+@verification-hash: "sha256:e49ec2fee07e99dec28e3523b4670eac17d751240e99ae814f4264bf2937ee28"
+@reconciliation: "initial review: First review. Checked for each command with linked folders and working directories"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "paths_test.go"
+@test: "reconcile_test.go"
+
+Feature: Command paths
+  "Turns path arguments into paths that commands can clean without naming another file."
+
+  Provides:
+    - cli.physical @source("symbol:physical") resolves an argument that has a symlink before .. or is a linked folder
+    - cli.searchRoots @source("symbol:searchRoots") gives the files and folders that a command searches
+
+  Consumes:
+    - fingerprint.RealDir
+
+  Invariants:
+    - Each command MUST read the file or folder that the operating system opens for the argument
+    - An argument that cleaning does not change MUST stay as written, so that output is the same
+
+  Scenario (happy-path): Parent of a linked folder
+    Given link points to a folder in another tree
+    When a command receives link/..
+    Then it reads the parent of the link target
+
+  Scenario (negative): Missing folder
+    Given an argument that names no folder
+    When a command receives it
+    Then the argument stays as written and the command reports the error

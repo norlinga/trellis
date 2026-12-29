@@ -43,11 +43,7 @@ func newReconcileCmd() *cobra.Command {
 				if write {
 					return errors.New("record one source file or sidecar at a time")
 				}
-				if strings.Contains(path, "..") {
-					if path, err = fingerprint.RealDir(path); err != nil {
-						return err
-					}
-				}
+				path = physical(path)
 				paths, err := graph.DiscoverTrellisFiles([]string{path})
 				if err != nil {
 					return err
@@ -75,14 +71,7 @@ func newReconcileCmd() *cobra.Command {
 			if !strings.HasSuffix(path, ".trellis") {
 				path += ".trellis"
 			}
-			// Name the real file before anything cleans link/.. from the path.
-			if dir, name := filepath.Split(path); strings.Contains(dir, "..") {
-				real, err := fingerprint.RealDir(dir)
-				if err != nil {
-					return err
-				}
-				path = filepath.Join(real, name)
-			}
+			path = physical(path)
 			// A single file uses the invocation directory for sibling test trees.
 			root := "."
 			abs, err := filepath.Abs(path)

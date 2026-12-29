@@ -1,12 +1,13 @@
-@source-hash: "sha256:e1e05c518414e69c39220d0e203c2d12d716e86d7c5685b2921d3d7be1871a16"
-@contract-hash: "sha256:5e0dc860dc5b6dee23c37cbd8a45d494c040a97005741246a59d23cde89010af"
+@source-hash: "sha256:4b11dbd29339644d8306c2c250873297baef8c216e771ccb79264ed01a691555"
+@contract-hash: "sha256:412172aa5ba04b8849a698ba2a02e71992a83d6de6bc2ef7741a3183c961b816"
 @verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
-@reconciliation: "initial review: Checked exact provider selection, anchor errors and JSON fields"
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-24
 @reviewed: 2026-12-28
 @test: "cli_test.go"
+@allow-many-consumes: "The command joins path handling, graph loading and anchor lookup."
 
 Feature: Locate Command
   "Resolves a provided Trellis handle to the paired source file and optional source anchor."
@@ -15,6 +16,7 @@ Feature: Locate Command
     - cli.newLocateCmd @source("symbol:newLocateCmd")
 
   Consumes:
+    - cli.searchRoots
     - graph.Load
     - graph.ParseHandleLiteral
     - graph.Graph.ProvidersOf

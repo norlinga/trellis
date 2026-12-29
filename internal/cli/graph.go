@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/norlinga/trellis/internal/fingerprint"
 	"github.com/norlinga/trellis/internal/graph"
 	"github.com/norlinga/trellis/internal/parser"
 )
@@ -58,10 +59,7 @@ func newGraphBuildCmd() *cobra.Command {
 		Long: "Walks each given path (default: current directory) for .trellis files, " +
 			"parses them, and prints a summary of sidecars, edges, and unresolved consumes.",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			roots := args
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args)
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
@@ -79,10 +77,7 @@ func newGraphDepsCmd() *cobra.Command {
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target := args[0]
-			roots := args[1:]
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args[1:])
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
@@ -120,10 +115,7 @@ func newGraphDependentsCmd() *cobra.Command {
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target := args[0]
-			roots := args[1:]
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args[1:])
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
@@ -158,10 +150,7 @@ func newGraphDownstreamCmd() *cobra.Command {
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target := args[0]
-			roots := args[1:]
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args[1:])
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
@@ -186,10 +175,7 @@ func newGraphOrphansCmd() *cobra.Command {
 			"every handle in its Provides list has zero inbound consumers. Empty Provides " +
 			"is intentionally not flagged — that's a separate lint signal.",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			roots := args
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args)
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
@@ -208,9 +194,16 @@ func newGraphOrphansCmd() *cobra.Command {
 // This is the ergonomic concession that lets `trellis graph deps foo.rb.trellis`
 // work without forcing the user to type the full path.
 func lookupOrLoad(g *graph.Graph, target string) (*graph.Sidecar, error) {
-	abs, err := filepath.Abs(target)
+	abs, err := filepath.Abs(physical(target))
 	if err == nil {
 		if sc := g.Lookup(abs); sc != nil {
+			return sc, nil
+		}
+	}
+	// Discovery names files by their real folder.
+	dir, name := filepath.Split(target)
+	if real, err := fingerprint.RealDir(dir); err == nil {
+		if sc := g.Lookup(filepath.Join(real, name)); sc != nil {
 			return sc, nil
 		}
 	}

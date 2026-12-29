@@ -1,7 +1,7 @@
-@source-hash: "sha256:2d5955316f1276308bdb288918ddb333e04513ba47ccff48482fda7425afb6fa"
-@contract-hash: "sha256:88faf4076eb08a733ca18195671278f136d230d64741f2319556513385760e1b"
+@source-hash: "sha256:2433712efc3ac21928cabdc64c9643097411f89940bba5c7f234d756c2cdd8b8"
+@contract-hash: "sha256:42817d93361b12ad812cd543971fdd48845012eb87389f964cd704f8d5cb4519"
 @verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
-@reconciliation: "initial review: Checked policy setup, parse failures, summary and warning exit behavior"
+@reconciliation: "updated contract: The command resolves path arguments with the shared helper. Ordinary output is the same"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -16,6 +16,7 @@ Feature: Lint command
     - cli.newLintCmd @source("symbol:newLintCmd")
 
   Consumes:
+    - cli.searchRoots
     - lint.LoadWorkspace
     - lint.Workspace.Close
     - lint.Default

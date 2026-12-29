@@ -38,10 +38,7 @@ func newLocateCmd() *cobra.Command {
 			if !ok {
 				return fmt.Errorf("invalid handle %q", args[0])
 			}
-			roots := args[1:]
-			if len(roots) == 0 {
-				roots = []string{"."}
-			}
+			roots := searchRoots(args[1:])
 			res, err := graph.Load(roots...)
 			if err != nil {
 				return err
