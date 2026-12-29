@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import {
+  FileChangeType,
   LanguageClient,
   LanguageClientOptions,
   ServerOptions,
@@ -8,7 +9,39 @@ import {
 
 let client: LanguageClient | undefined;
 
+async function switchSourceContract(): Promise<void> {
+  const active = vscode.window.activeTextEditor?.document.uri;
+  if (active?.scheme !== "file") {
+    void vscode.window.showInformationMessage("Open a local source file or Trellis contract first.");
+    return;
+  }
+
+  const suffix = ".trellis";
+  const path = active.path.endsWith(suffix)
+    ? active.path.slice(0, -suffix.length)
+    : active.path + suffix;
+  const target = active.with({ path });
+  try {
+    const stat = await vscode.workspace.fs.stat(target);
+    if (!(stat.type & vscode.FileType.File)) {
+      void vscode.window.showWarningMessage(`Expected a file at ${target.fsPath}.`);
+      return;
+    }
+    await vscode.window.showTextDocument(target);
+  } catch (error) {
+    if (error instanceof vscode.FileSystemError && error.code === "FileNotFound") {
+      void vscode.window.showInformationMessage(`No matching file at ${target.fsPath}.`);
+      return;
+    }
+    void vscode.window.showErrorMessage(`Could not open ${target.fsPath}. ${error}`);
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand("trellis.switchSourceContract", switchSourceContract)
+  );
+
   const config = vscode.workspace.getConfiguration("trellis");
   const devBinary = context.extensionMode !== vscode.ExtensionMode.Production
     ? process.env.TRELLIS_DEV_BINARY : undefined;
@@ -32,6 +65,29 @@ export function activate(context: vscode.ExtensionContext): void {
     serverOptions,
     clientOptions
   );
+
+  // An editor can coalesce a directory and its children into one create event.
+  // Discover sidecars under that new directory without rescanning the workspace.
+  const folders = vscode.workspace.createFileSystemWatcher("**/*", false, true, true);
+  context.subscriptions.push(folders, folders.onDidCreate(async uri => {
+    if (uri.scheme !== "file" || uri.path.endsWith(".trellis")) return;
+    try {
+      const stat = await vscode.workspace.fs.stat(uri);
+      if (stat.type !== vscode.FileType.Directory) return;
+      const files = await vscode.workspace.findFiles(
+        new vscode.RelativePattern(uri, "**/*.trellis")
+      );
+      if (files.length && client?.isRunning()) {
+        await client.sendNotification("workspace/didChangeWatchedFiles", {
+          changes: files.map(file => ({ uri: file.toString(), type: FileChangeType.Created }))
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof vscode.FileSystemError && error.code === "FileNotFound")) {
+        console.warn("Trellis could not inspect a new directory", error);
+      }
+    }
+  }));
 
   client.start();
 }

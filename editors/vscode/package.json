@@ -2,7 +2,7 @@
   "name": "trellis-vscode",
   "displayName": "Trellis",
   "description": "Language support for Trellis sidecar files (.trellis)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "norlinga",
   "license": "MIT",
   "repository": {
@@ -22,6 +22,13 @@
     "onLanguage:trellis"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "trellis.switchSourceContract",
+        "category": "Trellis",
+        "title": "Switch Between Source and Contract"
+      }
+    ],
     "languages": [
       {
         "id": "trellis",

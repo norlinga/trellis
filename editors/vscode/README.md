@@ -15,7 +15,8 @@ version of the VSIX packager.
 |---|---|
 | `make build` | Build the checkout's `./trellis` |
 | `make extension-dev` | Build that binary, type-check and bundle the client |
-| `make extension-test` | Launch a VS Code test host with a separate profile and verify Find References |
+| `make extension-test` | Verify navigation and live diagnostics in an isolated VS Code profile |
+| `make extension-test CODE=cursor` | Run the same checks in Cursor |
 | `make extension` | Package a local VSIX under `editors/vscode/` |
 | `make extension-install` | Package and install in VS Code |
 | `make extension-install-cursor` | Package and install in Cursor |
@@ -37,7 +38,19 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
 | `trellis.executable`  | `"trellis"` | Path to the trellis binary. Use absolute path if needed.   |
 | `trellis.trace.server`| `"off"`     | LSP trace verbosity (`off` / `messages` / `verbose`).      |
 
-## What works today
+## Navigate and check contracts
+
+- Run **Trellis: Switch Between Source and Contract** from either file.
+  The command opens an existing partner and never creates a missing file.
+- Use **Go to Implementation** on a provided handle to open its source.
+  Line anchors select their first line. Labels and symbols open the file
+  at the top. Follow a quoted `@test` path to open the linked test.
+  These LSP targets must exist inside the workspace.
+- Open a project folder to see `broken-link` and `duplicate-provides`
+  diagnostics in open contracts. Unsaved buffers take precedence over
+  indexed files. Standalone files still get per-file checks.
+  Workspace diagnostics use the first workspace root.
+
 
 - `*.trellis` files are recognized as language `trellis`.
 - TextMate-based syntax highlighting (frontmatter keys, block keywords,
@@ -52,7 +65,6 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
   self-documents.
 - `Go to Definition` (F12, Ctrl-click) on a `Consumes:` handle jumps to
   the matching `Provides:` entry in the producer sidecar.
-
 - Find All References (Shift+F12) on a provided or consumed handle includes
   matching uses in unsaved sidecars. Try `parser.Parse` in
   `internal/parser/parser.go.trellis` in the Trellis checkout.

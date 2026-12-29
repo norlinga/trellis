@@ -1,7 +1,7 @@
-@verification-hash: "sha256:c679721f2f1fd829576ca4ff76f68ce3e32b665aeab11368ea097a5de28f5c84"
-@source-hash: "sha256:8b8016bfeac964a39d09d264c53acdf0d43aa74661ea843e40c1c1cf5abf98ea"
-@contract-hash: "sha256:47e2663399ae1efe092af0150df915169d96e0a0721da499a8f9f925cd31f06b"
-@reconciliation: "updated contract: The isolated VS Code host activated the checkout client and resolved parser.Parse through the local language server."
+@verification-hash: "sha256:4f2cb4e9dff10eb7f01605adc0fa9967795d67b706ebe69a6132f22b8364262a"
+@source-hash: "sha256:7c801766ea5b1d227725efe260ab1447f8b08328c606b10c0895ebb598bd978c"
+@contract-hash: "sha256:c89c640c4bccb82e1f9cd8ea0653d4361c1fc6b90b94576c9142e0b509ca4c02"
+@reconciliation: "updated contract: VS Code and Cursor tests switched both ways and detected a provider created in a new directory and then deleted."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -14,6 +14,7 @@ Feature: VS Code language client
   Provides:
     - editor.VSCode.activate @source("symbol:activate")
     - editor.VSCode.deactivate @source("symbol:deactivate")
+    - editor.VSCode.switchSourceContract @source("symbol:switchSourceContract")
 
   Consumes:
     - cli.lsp
@@ -22,7 +23,10 @@ Feature: VS Code language client
     - Run and debug MUST invoke lsp over standard input and output
     - Only development and test hosts MAY override the configured executable with TRELLIS_DEV_BINARY
     - Activation MUST select file documents with language trellis and watch changes to **/*.trellis
+    - A directory creation event MUST also discover nested sidecars when the editor groups file notifications
     - Deactivation MUST return the active client's stop operation
+    - Switching MUST append or remove one trailing .trellis suffix on the active file path
+    - Switching MUST only open existing files and MUST NOT create missing files
 
   Scenario (happy-path): Default activation
     Given no trellis.executable setting
@@ -33,3 +37,13 @@ Feature: VS Code language client
     Given activation has not created a client
     When the extension deactivates
     Then it MUST return undefined without attempting to stop a client
+
+  Scenario (happy-path): Navigate a pair
+    Given an open source file with a matching sidecar
+    When the developer switches twice
+    Then the editor opens the sidecar and returns to the source
+
+  Scenario (negative): Missing counterpart
+    Given a source file with no matching sidecar
+    When the developer tries to switch
+    Then the editor identifies the missing path and keeps the source active

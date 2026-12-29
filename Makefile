@@ -25,7 +25,4 @@ extension-install-cursor: extension
 
 .PHONY: extension-test
 extension-test: extension-dev
-	TRELLIS_DEV_BINARY="$(CURDIR)/trellis" $(CODE) --disable-extensions \
-		--user-data-dir="$(CURDIR)/dist/extension-test" \
-		--extensionDevelopmentPath="$(CURDIR)/$(EDITOR_DIR)" \
-		--extensionTestsPath="$(CURDIR)/$(EDITOR_DIR)/test/smoke.js" "$(CURDIR)"
+	node editors/vscode/test/run.js "$(CODE)"

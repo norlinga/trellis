@@ -26,8 +26,8 @@ consumers and flags files that have changed since their last review.
 | Dependency graph CLI (`trellis graph …`) | v0.1 — six graph commands |
 | Linter (`trellis lint`) | v0.1 — structural, design, policy and review age checks |
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
-| Language server (`trellis lsp`) | v0.1 — diagnostics, hover, definitions and references |
-| Editor integrations (`editors/`) | Neovim + VS Code/Cursor |
+| Language server (`trellis lsp`) | v0.3 — dependency diagnostics, hover, references, definitions, implementations and test links |
+| Editor integrations (`editors/`) | Neovim + VS Code/Cursor (extension v0.3) |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 
@@ -239,7 +239,7 @@ prose docs and the grammar disagree, the grammar wins.
 See `editors/README.md` for the install path. Both editors get the same
 LSP capabilities the server advertises today: diagnostics-as-you-type,
 hover (consumer-handle → provider's feature info), jump-to-definition
-(consumer-handle → provider sidecar) and Find References.
+(consumer-handle → provider sidecar), Find References, implementation navigation and linked tests.
 
 - **Neovim** — drop `editors/neovim/trellis.lua` into your runtime and
   call `require("trellis").setup()`.
