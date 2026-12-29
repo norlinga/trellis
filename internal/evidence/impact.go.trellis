@@ -1,0 +1,45 @@
+@source-hash: "sha256:ed981a06596148c3c061bf367e9c42f80552b791602d8caffd0dddf22788f586"
+@contract-hash: "sha256:ccd3db06bc61bc30aa51dc7ab1a73c341924f3c0054aec6ef94a58a7c69488b9"
+@verification-hash: "sha256:23be51f028fbac19babe4e82ab1bd26fa6083bc1843ea6b5b10cf8b84ea26c45"
+@reconciliation: "initial review: First review. Paths, cycles, ambiguity and limits are checked by the impact tests"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "impact_test.go"
+@allow-many-consumes: "The traversal joins one snapshot, handle parsing and test links."
+
+Feature: Change impact
+  "Follows declared consumers of one handle so that a change to its promise reaches the right reviewers and tests."
+
+  Provides:
+    - evidence.Workspace.Impact @source("symbol:Impact")
+
+  Consumes:
+    - evidence.Workspace.snapshot
+    - evidence.snapshot.ordered
+    - evidence.snapshot.providers
+    - evidence.snapshot.coverage
+    - evidence.Workspace.tests
+    - graph.ParseHandleLiteral
+
+  Invariants:
+    - Consumers of other handles of the same provider MUST NOT be included unless a chain leads to them
+    - Each affected contract MUST appear once with one shortest chain
+    - Contracts beyond the depth or the result limit MUST be counted
+    - Links through a handle with several providers MUST be marked ambiguous
+    - A handle that is consumed but not provided MUST be distinct from one in no contract
+
+  OutOfScope:
+    - Deciding which handles of an affected contract really change
+    - Undeclared dependencies
+
+  Scenario (happy-path): Indirect consumer
+    Given a report that uses an invoice that uses a calculation
+    When an agent requests the impact of the calculation
+    Then the report appears at distance 2 with the chain through the invoice
+
+  Scenario (negative): Misspelled handle
+    Given a handle in no contract
+    When an agent requests its impact
+    Then the state is unknown and no contract is listed

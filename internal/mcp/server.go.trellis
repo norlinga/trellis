@@ -1,7 +1,7 @@
-@source-hash: "sha256:57559df52f720dd197803091cb16f3e6d8db5ca06b285e4500627c869c480982"
-@contract-hash: "sha256:9aa068e4151eb7b42c47d44a472b51ca4fe8e6541c26a0d0ce28c822546183c4"
-@verification-hash: "sha256:55da2cd1752f27ca65e4438ff8d1372c98b16e37706b20eec724f7d0b546f7cd"
-@reconciliation: "updated contract: Added trellis_search. Checked with a real stdio client"
+@source-hash: "sha256:7f6a42566c3f1ba3b1dc75ec1ef3265f43d8982a576b2ebbdb281bb82f550b12"
+@contract-hash: "sha256:f72fd11b74398be7f7bced4a0e95e1fbb100c3750c06be2a3e58b3c2029d720f"
+@verification-hash: "sha256:583734bb2a21e65fb690a375f21f3f124789ebf97f6bc6837e4910df7016667c"
+@reconciliation: "updated contract: Added trellis_impact. Checked with a real stdio client"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -15,11 +15,13 @@ Feature: MCP server
     - mcp.New @source("symbol:New")
     - mcp.trellis_context @source("symbol:New") -> tool trellis_context(path)
     - mcp.trellis_search @source("symbol:New") -> tool trellis_search(query, limit)
+    - mcp.trellis_impact @source("symbol:New") -> tool trellis_impact(handle, depth)
 
   Consumes:
     - evidence.Open
     - evidence.Workspace.Context
     - evidence.Workspace.Search
+    - evidence.Workspace.Impact
 
   Invariants:
     - Every tool MUST be read-only and declare it
