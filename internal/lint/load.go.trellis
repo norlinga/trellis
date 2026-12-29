@@ -1,7 +1,7 @@
 @source-hash: "sha256:b9ec2e61923eb98494c288fba9b42201bb7e3e68bc82c97ea7eb028d4ea495d9"
-@contract-hash: "sha256:4d93e0a5ee5615459f0f0bc9dbb5909e53305509966e88efd1e2a73f36ea70d5"
+@contract-hash: "sha256:61b3800af1fde4f7a2d65b7763e0063c64a97cbfc287978d7160a71d98bb4e59"
 @verification-hash: "sha256:cf52dc4e69c9d1abe87e12c65bcea7cc5234b4868178d37f63f4627974515fde"
-@reconciliation: "updated contract: NewFile prepares text from any source. CLI output is the same"
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-10
@@ -15,9 +15,9 @@ Feature: Lint workspace
 
   Provides:
     - lint.Workspace @source("symbol:Workspace")
-    - lint.LoadWorkspace @source("symbol:LoadWorkspace")
+    - lint.LoadWorkspace @source("symbol:LoadWorkspace") reads contracts and policies under folders for lint
     - lint.Workspace.Close @source("symbol:Close")
-    - lint.NewFile @source("symbol:NewFile")
+    - lint.NewFile @source("symbol:NewFile") prepares sidecar text for lint rules
 
   Consumes:
     - graph.DiscoverTrellisFiles

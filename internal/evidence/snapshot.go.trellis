@@ -1,7 +1,7 @@
 @source-hash: "sha256:388581792bb70a25b13b481f26da87073e38c08cedb00429614ff04a38b84da4"
-@contract-hash: "sha256:dd0c89297f5c3d1ffc4a2842fff4c11f77e65564b4d15e195ca8f9356d6fc354"
+@contract-hash: "sha256:35973ceb6b8dd140f0c66a249b749592b1efc192a65ae6a369f26b521ec38d08"
 @verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
-@reconciliation: "updated contract: The snapshot lists policy files and counts failures. Checked with inspection tests"
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -13,10 +13,10 @@ Feature: Workspace snapshot
   "Reads every contract under a root once, so that all parts of an answer describe the same files."
 
   Provides:
-    - evidence.Workspace.snapshot @source("symbol:snapshot")
-    - evidence.snapshot.providers @source("symbol:providers")
-    - evidence.snapshot.ordered @source("symbol:ordered")
-    - evidence.snapshot.coverage @source("symbol:coverage")
+    - evidence.Workspace.snapshot @source("symbol:snapshot") reads all contracts under the root once
+    - evidence.snapshot.providers @source("symbol:providers") finds the contracts that provide a handle
+    - evidence.snapshot.ordered @source("symbol:ordered") lists contracts in path order
+    - evidence.snapshot.coverage @source("symbol:coverage") counts contracts read and names files skipped
 
   Consumes:
     - evidence.Workspace.readContract

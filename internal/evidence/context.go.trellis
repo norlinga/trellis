@@ -1,7 +1,7 @@
 @source-hash: "sha256:eb8c6607b883caa29e9e8af57a772ab96f5fa8370a5523a22e0f0c8f53c46108"
-@contract-hash: "sha256:3634f2aecc6b28a0b63145284d5b8594d94dc400151733a1c3620de74906da1c"
+@contract-hash: "sha256:dc26ccfa640c28861e3bb259ce5f8ae215bc27bb84f0379edaec6acc56aeeb36"
 @verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
-@reconciliation: "unchanged contract: Review details no longer contain the root path. The contract still holds"
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -15,9 +15,9 @@ Feature: Change context
   Provides:
     - evidence.Open @source("symbol:Open")
     - evidence.Workspace.Context @source("symbol:Context")
-    - evidence.Workspace.tests @source("symbol:tests")
-    - evidence.Workspace.savedState @source("symbol:savedState")
-    - evidence.Workspace.readContract @source("symbol:readContract")
+    - evidence.Workspace.tests @source("symbol:tests") finds linked tests and whether each exists
+    - evidence.Workspace.savedState @source("symbol:savedState") reports the recorded review of one contract
+    - evidence.Workspace.readContract @source("symbol:readContract") reads one file inside the root with a size limit
 
   Consumes:
     - evidence.SavedReview

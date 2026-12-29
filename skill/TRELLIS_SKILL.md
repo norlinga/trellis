@@ -54,6 +54,17 @@ Consumes:
 The handles are `Billing.Proration.calculate` and `PaymentGateway.charge`.
 The source anchor and description are not part of graph identity.
 
+Describe each provided handle that other units can reuse. Say what it does in a
+few plain words after the anchor, and use words that a person would search for:
+
+```trellis
+Provides:
+  - fingerprint.RealDir @source("symbol:RealDir") resolves symlinks in a folder path
+```
+
+Search reads names and descriptions only. A handle without a description is easy
+to miss, and the next agent can then write the same function again.
+
 Handle rules:
 
 - Handles are exact, case-sensitive graph keys.
@@ -190,7 +201,9 @@ for source or test changes that leave those bytes intact. Never refresh
 fingerprints solely to clear a check. Report any unresolved discrepancy.
 
 Check reconciliation in the application tree and run coverage with the
-project's scope. Only coverage reads `.trellis-coverage`. Use `--require`
+project's scope. Lint does not read `.trellis-coverage`. An `ignore` line there
+leaves fixtures out of coverage and of whole-project checks. Add one only for
+files that are not part of the project, never to hide a finding. Use `--require`
 with reconciliation when every sidecar in the tree needs a baseline. The
 default check permits untracked sidecars. A clean result still requires
 the project's normal tests.

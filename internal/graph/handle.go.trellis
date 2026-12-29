@@ -1,7 +1,7 @@
 @source-hash: "sha256:8fb750afa213244cc015021e3bc53dd9f6ede03fb737ed0aef2ee3335741670f"
-@contract-hash: "sha256:f78b407a45ad5cb27e44644dbfe3cd6463ec2fd6777baf1619bda514c164f131"
+@contract-hash: "sha256:9197002437e82a5a09a4f72952c6fcc34cf269753a08939ea88998b4d65112b8"
 @verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
-@reconciliation: "unchanged contract: The shared test file gained a repeated block case. Existing graph tests still pass."
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
@@ -18,7 +18,7 @@ Feature: Handle Type
     - graph.PrefixedHandle @source("symbol:PrefixedHandle")
     - graph.Handle.String @source("symbol:String")
     - graph.Handle.Root @source("symbol:Root")
-    - graph.ParseHandleLiteral @source("symbol:ParseHandleLiteral")
+    - graph.ParseHandleLiteral @source("symbol:ParseHandleLiteral") validates and parses one handle
 
   Invariants:
     - Handle equality MUST be bit-for-bit on Kind, Prefix, and Path — case-sensitive

@@ -1,7 +1,7 @@
 @source-hash: "sha256:340d7c449a68f0369d2ca14ff6a74838ae2e1dfb2c8b740fbbadb08d7ddb96fc"
-@contract-hash: "sha256:826f7cd9311017efae3b75d271ff4e4c31d0c32c40db6d9dba37fcff8c59d5ca"
+@contract-hash: "sha256:006533c04cdb1ee816285dc88e68dd30dc3116c9ff056da5dd28cf3d4bd803eb"
 @verification-hash: "sha256:86c9e6d21de2d54408d647f1b56be70670d2ba64ad038471e1be32cc44f6d5c4"
-@reconciliation: "initial review: First review. Compared with the previous diff output and with random Git histories"
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -13,18 +13,18 @@ Feature: Contract comparison
   "Compares contract terms and file changes with a Git revision for the CLI and the MCP server."
 
   Provides:
-    - changes.Open @source("symbol:Open")
-    - changes.Baseline.Contracts @source("symbol:Contracts")
-    - changes.Baseline.Read @source("symbol:Read")
+    - changes.Open @source("symbol:Open") reads the files of a Git revision without a checkout
+    - changes.Baseline.Contracts @source("symbol:Contracts") returns all sidecars in the revision
+    - changes.Baseline.Read @source("symbol:Read") returns file content from the revision
     - changes.Baseline.Change @source("symbol:Change")
     - changes.Baseline.IsLink @source("symbol:IsLink")
-    - changes.Baseline.Resolve @source("symbol:Resolve")
-    - changes.Baseline.Same @source("symbol:Same")
+    - changes.Baseline.Resolve @source("symbol:Resolve") follows symlinks as the revision holds them
+    - changes.Baseline.Same @source("symbol:Same") compares content with a file in the revision
     - changes.Baseline.Has @source("symbol:Has")
     - changes.Baseline.InWorkTree @source("symbol:InWorkTree")
     - changes.Baseline.CompareWorkingTree @source("symbol:CompareWorkingTree")
-    - changes.Parse @source("symbol:Parse")
-    - changes.Compare @source("symbol:Compare")
+    - changes.Parse @source("symbol:Parse") splits a sidecar into comparable terms
+    - changes.Compare @source("symbol:Compare") lists added and removed terms between two versions
 
   Consumes:
     - parser.Parse

@@ -1,7 +1,7 @@
 @source-hash: "sha256:9970258b52bed5eb60c385d1115f9f6aab37084425801fa195b2d48adf4457f4"
-@contract-hash: "sha256:7c316f3df8be069de0a648fe0c052bfba1b70d83db2645a31bb1126fdc549328"
+@contract-hash: "sha256:c9e9d825c5f9fcd554e44883a71b4b1bb5c1cf5e61d843799b1689e5ce36f79c"
 @verification-hash: "sha256:f12b7268f20911864ee349267a60e40d2968503fd9395f92766f549bbd027ad1"
-@reconciliation: "updated contract: Verified ordered review fields, repeated test links and exact byte ranges after tree close in TestFrontmatterReviewEntries"
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
@@ -12,9 +12,9 @@ Feature: Parser Wrapper
   "Single Trellis-aware entry point over the tree-sitter-trellis Go binding; isolates upgrades."
 
   Provides:
-    - parser.Parse @source("symbol:Parse")
-    - parser.ParseFile @source("symbol:ParseFile")
-    - parser.Frontmatter @source("symbol:Frontmatter")
+    - parser.Parse @source("symbol:Parse") parses sidecar text into a syntax tree
+    - parser.ParseFile @source("symbol:ParseFile") reads and parses one sidecar
+    - parser.Frontmatter @source("symbol:Frontmatter") lists the metadata entries of a sidecar with their positions
     - parser.Language @source("symbol:Language")
 
   Invariants:

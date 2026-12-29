@@ -1,7 +1,7 @@
 @source-hash: "sha256:418bdb39ae64278c422598e5c6fb484aa6031e3f3258dd4a32e3a6b577d88997"
-@contract-hash: "sha256:f7f99aa1c3812187a6b0eaaf1770d4f2d8d7614673c649e4885dc7db4aed6b08"
+@contract-hash: "sha256:e6eaf837847b1dfccc700b8803acc58cce3e0372939e6c5b2e7f195360eeaeb4"
 @verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
-@reconciliation: "updated contract: TestExtractKeepsRepeatedBlocks shows that repeated blocks are joined instead of replaced."
+@reconciliation: "updated contract: Added descriptions to reused handles. Compared each one with its function"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
@@ -13,7 +13,7 @@ Feature: AST Projection
   "Walks a parsed Trellis tree and materializes the Sidecar fields the graph cares about."
 
   Provides:
-    - graph.Extract @source("symbol:Extract")
+    - graph.Extract @source("symbol:Extract") reads handles, feature and source path from a syntax tree
     - graph.ExtractHandle @source("symbol:ExtractHandle")
     - graph.ParseSourceAnchor @source("symbol:ParseSourceAnchor")
 
