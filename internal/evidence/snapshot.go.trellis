@@ -1,0 +1,46 @@
+@source-hash: "sha256:bc41dfead1aeddee96b6839b2f46b6ae8e3fdd879c454014eba5a5796aa5666b"
+@contract-hash: "sha256:27af7f01195310ebe611575de597c3d291d616f6ff608bfe097e7af1f93264f5"
+@verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
+@reconciliation: "initial review: First review. Discovery, skipped files and coverage are checked by the context tests"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "context_test.go"
+@allow-many-consumes: "One reading joins discovery, parsing, metadata and the graph."
+
+Feature: Workspace snapshot
+  "Reads every contract under a root once, so that all parts of an answer describe the same files."
+
+  Provides:
+    - evidence.Workspace.snapshot @source("symbol:snapshot")
+    - evidence.snapshot.providers @source("symbol:providers")
+    - evidence.snapshot.ordered @source("symbol:ordered")
+    - evidence.snapshot.coverage @source("symbol:coverage")
+
+  Consumes:
+    - evidence.Workspace.readContract
+    - parser.Parse
+    - parser.Frontmatter
+    - graph.Extract
+    - graph.Build
+    - graph.Graph.ProvidersOf
+
+  Invariants:
+    - Discovery MUST skip hidden folders and MUST NOT follow symlinks to folders
+    - An unreadable folder or contract MUST be recorded and MUST NOT stop the reading
+    - Links that leave the root MUST look the same whatever exists outside
+    - Each request MUST take a new snapshot, because other tools edit the files
+
+  OutOfScope:
+    - Caching between requests. A reading of 1000 small contracts takes about 60 ms
+
+  Scenario (happy-path): Partial workspace
+    Given one readable contract and one unreadable folder
+    When a request takes a snapshot
+    Then the graph holds the contract and the folder is listed as skipped
+
+  Scenario (negative): Unreadable root
+    Given a root that cannot be read
+    When a request takes a snapshot
+    Then the request MUST fail

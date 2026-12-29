@@ -1,7 +1,7 @@
 @source-hash: "sha256:553672a567586d80535729ded8c874026ba1ec39eea7036811b962b557a9becd"
 @contract-hash: "sha256:e2c2ba842d49edf903207ee2d64b59be17b7f6d942feb8ebe1647c13b9163b25"
-@verification-hash: "sha256:c9463bb4e3394c8383b7426959f993319e93560fe51c4c8327ec03acbaf89dcb"
-@reconciliation: "updated contract: Declares its existing use of MalformedError. No source change."
+@verification-hash: "sha256:c97dc426ef68dc5b810211041a546ab761fbb5e767e7b24d1fd002ef964e6af0"
+@reconciliation: "unchanged contract: Only the linked context tests changed"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

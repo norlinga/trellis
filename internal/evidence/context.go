@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -12,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/norlinga/trellis/internal/graph"
-	"github.com/norlinga/trellis/internal/parser"
 )
 
 // Limits keep one answer readable. Omitted counts report what was left out.
@@ -67,7 +67,7 @@ type Consumer struct {
 type Test struct {
 	Link   string `json:"link" jsonschema:"the @test value as written"`
 	Path   string `json:"path,omitempty" jsonschema:"path relative to the workspace root"`
-	State  string `json:"state" jsonschema:"present, missing, unavailable, invalid (not a relative path) or outside (beyond the root, not read)"`
+	State  string `json:"state" jsonschema:"present, missing, unavailable, invalid (not a quoted relative path) or outside (beyond the root, not read)"`
 	Detail string `json:"detail,omitempty"`
 }
 
@@ -76,12 +76,6 @@ type SavedState struct {
 	ID              string `json:"review_id,omitempty" jsonschema:"identifies the exact saved files inspected, grants no authorization"`
 	ContractChanged bool   `json:"contract_changed"`
 	Detail          string `json:"detail,omitempty"`
-}
-
-type Coverage struct {
-	Contracts      int    `json:"contracts" jsonschema:"contracts searched for providers and consumers"`
-	Skipped        []File `json:"skipped" jsonschema:"contracts and folders that could not be searched, and links that leave the root, so their dependencies are unknown. Hidden folders are never searched and are not listed"`
-	SkippedOmitted int    `json:"skipped_omitted"`
 }
 
 type Context struct {
@@ -248,25 +242,42 @@ func (w *Workspace) readContract(path string) ([]byte, File) {
 		file.State, file.Detail = unreadable, detail
 		return nil, file
 	}
-	if info, err := os.Lstat(path); err != nil || info.Size() > maxContract {
-		return fail("larger than 1 MiB")
-	}
 	root, err := os.OpenRoot(w.root)
 	if err != nil {
 		return fail("cannot open the workspace root")
 	}
 	defer root.Close()
-	raw, err := root.ReadFile(filepath.FromSlash(file.Path))
+	f, err := root.Open(filepath.FromSlash(file.Path))
+	if err != nil {
+		return fail("cannot open the file")
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, maxContract+1))
 	if err != nil {
 		return fail("cannot read the file")
 	}
+	if len(raw) > maxContract {
+		return fail("larger than 1 MiB")
+	}
 	return raw, file
+}
+
+func (w *Workspace) tests(u *unit) []Test {
+	tests := []Test{}
+	for _, link := range u.tests {
+		if !link.quoted {
+			tests = append(tests, Test{Link: link.value, State: invalid, Detail: "expected a quoted relative path"})
+			continue
+		}
+		tests = append(tests, w.test(u.sidecar.Path, link.value))
+	}
+	return tests
 }
 
 func (w *Workspace) test(sidecar, link string) Test {
 	t := Test{Link: link, State: outside}
 	if link == "" || filepath.IsAbs(link) || filepath.VolumeName(link) != "" {
-		t.State, t.Detail = invalid, "expected a relative path"
+		t.State, t.Detail = invalid, "expected a quoted relative path"
 		return t
 	}
 	path := filepath.Join(filepath.Dir(sidecar), link)
@@ -290,85 +301,6 @@ func (w *Workspace) test(sidecar, link string) Test {
 	return t
 }
 
-// peers loads every other contract. Unlike CLI discovery it continues past
-// folders it cannot read, and reports whatever it left out.
-func (w *Workspace) peers(target string) ([]*graph.Sidecar, []File, error) {
-	var peers []*graph.Sidecar
-	var skipped, linked []File
-	err := filepath.WalkDir(w.root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			if path == w.root {
-				return errors.New("cannot read the workspace root")
-			}
-			if !os.IsNotExist(err) {
-				skipped = append(skipped, File{Path: w.rel(path), State: unreadable, Detail: "cannot read the folder"})
-			}
-			return nil
-		}
-		if entry.IsDir() {
-			if path != w.root && strings.HasPrefix(entry.Name(), ".") {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".trellis") {
-			if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(entry.Name(), ".") {
-				file := File{Path: w.rel(path), State: unreadable}
-				real, err := w.locate(path)
-				if !isWithin(w.root, real) {
-					file.Detail = "symbolic link outside the workspace, not followed"
-				} else if err != nil {
-					file.Detail = "symbolic link that cannot be resolved"
-				} else if info, err := os.Lstat(real); err == nil && info.IsDir() {
-					file.Detail = "symbolic link to a folder, not followed"
-				} else {
-					return nil
-				}
-				linked = append(linked, file)
-			}
-			return nil
-		}
-		if path == target {
-			return nil
-		}
-		raw, file := w.readContract(path)
-		switch file.State {
-		case missing: // removed during the walk
-			return nil
-		case present:
-			sidecar, _, err := parse(path, raw)
-			if err == nil {
-				peers = append(peers, sidecar)
-				return nil
-			}
-			file.State, file.Detail = invalid, err.Error()
-		}
-		skipped = append(skipped, file)
-		return nil
-	})
-	// Package managers can create many links. List real failures first.
-	return peers, append(skipped, linked...), err
-}
-
-func parse(path string, raw []byte) (*graph.Sidecar, []string, error) {
-	tree, err := parser.Parse(raw)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer tree.Close()
-	if tree.RootNode().HasError() {
-		return nil, nil, errors.New("invalid Trellis syntax")
-	}
-	var links []string
-	for _, entry := range parser.Frontmatter(tree, raw) {
-		if entry.Key == "@test" {
-			links = append(links, strings.Trim(entry.Value, "\""))
-		}
-	}
-	sidecar, err := graph.Extract(tree, raw, path)
-	return sidecar, links, err
-}
-
 // Context gathers what a change to one unit must preserve. It rereads the
 // saved files on each call, so it sees edits made by other tools.
 func (w *Workspace) Context(name string) (*Context, error) {
@@ -379,41 +311,38 @@ func (w *Workspace) Context(name string) (*Context, error) {
 	source := graph.SourcePathFor(path)
 	c := &Context{
 		Provides: []Provided{}, Consumes: []Consumed{}, Consumers: []Consumer{}, Tests: []Test{},
-		Graph: Coverage{Skipped: []File{}},
 	}
 	c.Source.Path = w.rel(source)
 	c.Source.State, c.Source.Detail = fileState(source)
+	c.Contract.Path = w.rel(path)
 
-	raw, file := w.readContract(path)
-	c.Contract.File = file
-	var target *graph.Sidecar
-	switch {
-	case file.State != present:
-	case !utf8.Valid(raw):
-		c.Contract.State, c.Contract.Detail = unreadable, "not valid UTF-8, so the text cannot be returned exactly"
-	default:
-		c.Contract.Text = string(raw)
-		var links []string
-		if target, links, err = parse(path, raw); err != nil {
-			c.Contract.State, c.Contract.Detail = invalid, err.Error()
-		}
-		for _, link := range links {
-			c.Tests = append(c.Tests, w.test(path, link))
-		}
-	}
-
-	peers, skipped, err := w.peers(path)
+	shot, err := w.snapshot()
 	if err != nil {
 		return nil, err
 	}
-	if target != nil {
-		peers = append(peers, target)
+	c.Graph = shot.coverage(c.Contract.Path)
+	unit := shot.units[path]
+	var raw []byte
+	if unit != nil {
+		raw, c.Contract.File = unit.raw, File{Path: w.rel(path), State: present}
+	} else {
+		raw, c.Contract.File = w.readContract(path)
 	}
-	c.Graph.Contracts = len(peers)
-	c.Graph.SkippedOmitted = max(0, len(skipped)-maxSkipped)
-	c.Graph.Skipped = append(c.Graph.Skipped, skipped[:min(len(skipped), maxSkipped)]...)
-	if target != nil {
-		w.dependencies(c, graph.Build(peers), target)
+	switch {
+	case c.Contract.State != present:
+	case !utf8.Valid(raw):
+		c.Contract.State, c.Contract.Detail = unreadable, "not valid UTF-8, so the text cannot be returned exactly"
+	case unit == nil:
+		c.Contract.Text = string(raw)
+		if _, err := parse(path, raw); err == nil {
+			return nil, errors.New("files changed during inspection, retry")
+		} else {
+			c.Contract.State, c.Contract.Detail = invalid, err.Error()
+		}
+	default:
+		c.Contract.Text = string(raw)
+		c.Tests = append(c.Tests, w.tests(unit)...)
+		w.dependencies(c, shot, unit.sidecar)
 	}
 
 	switch c.Contract.State {
@@ -455,7 +384,7 @@ func (c *Context) problem(review *Review) string {
 	return "a saved input could not be read, retry"
 }
 
-func (w *Workspace) dependencies(c *Context, g *graph.Graph, target *graph.Sidecar) {
+func (w *Workspace) dependencies(c *Context, shot *snapshot, target *graph.Sidecar) {
 	for _, p := range target.Provides {
 		item := Provided{Handle: p.Handle.String(), Description: p.Description}
 		if p.SourceAnchor != nil {
@@ -465,10 +394,8 @@ func (w *Workspace) dependencies(c *Context, g *graph.Graph, target *graph.Sidec
 	}
 	for _, d := range target.Consumes {
 		item := Consumed{Handle: d.Handle.String(), Description: d.Description, State: "resolved", Providers: []string{}}
-		for _, p := range g.ProvidersOf(d.Handle) {
-			if path := w.rel(p.Path); !slices.Contains(item.Providers, path) {
-				item.Providers = append(item.Providers, path)
-			}
+		for _, path := range shot.providers(d.Handle) {
+			item.Providers = append(item.Providers, w.rel(path))
 		}
 		switch len(item.Providers) {
 		case 0:
@@ -481,7 +408,7 @@ func (w *Workspace) dependencies(c *Context, g *graph.Graph, target *graph.Sidec
 	}
 	// Group by contract. A handle repeated in one is still one dependency.
 	index := map[string]int{}
-	for _, e := range g.Dependents(target) {
+	for _, e := range shot.graph.Dependents(target) {
 		contract, handle := w.rel(e.From.Path), e.Handle.String()
 		i, ok := index[contract]
 		if !ok {

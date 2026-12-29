@@ -1,7 +1,7 @@
-@source-hash: "sha256:e5abe13549b7efddcbc6bbef8bdcbda5424eb2810f3bb7869e20cf3c49c80598"
+@source-hash: "sha256:411ae8eb12c5f82424f7dc4c0b529348ce48f1921ca9b5b054f4c398ebdfccfc"
 @contract-hash: "sha256:689c80f688bb4f6408d17bbf39509f2b660101e838fb8498d5311ed892d95459"
 @verification-hash: "sha256:b615480f65cf847c4ab950e3bfe76d1ee55c7f15160381ca2acaaf2b31e5e6a2"
-@reconciliation: "updated contract: Tool description now warns that nonempty consumer lists can be incomplete. Client tests pass."
+@reconciliation: "unchanged contract: Only the version changed"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

@@ -1,7 +1,7 @@
-@source-hash: "sha256:a6feac9a37dcf80d85977cf0fc6ca8185761159928a1124a56669a3058bca7ec"
-@contract-hash: "sha256:65345d8c7e350446712e8d601d272b2493cf950acb334b8b88e10953e853e4ad"
-@verification-hash: "sha256:621062429c19f6b3899c1e6a9d2c2cd967699a7bbae529dc90b732930740279c"
-@reconciliation: "updated contract: Context tests cover grouping, repeated handles and the contract limit."
+@source-hash: "sha256:b6c12c867d3a4b4979b68d2df42637634ad4cc0ebfeb5c2fee6437f108ea6e97"
+@contract-hash: "sha256:cfddce0f547db272e2ef871d23fdbd6c6ba67eb0086caf73e26b253a16104648"
+@verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
+@reconciliation: "updated contract: Context uses the shared snapshot and reports unquoted test links as invalid. Checked with context tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -15,23 +15,24 @@ Feature: Change context
   Provides:
     - evidence.Open @source("symbol:Open")
     - evidence.Workspace.Context @source("symbol:Context")
+    - evidence.Workspace.tests @source("symbol:tests")
+    - evidence.Workspace.readContract @source("symbol:readContract")
 
   Consumes:
     - evidence.SavedReview
     - evidence.InScope
     - graph.SourcePathFor
-    - graph.Build
-    - graph.Extract
-    - graph.Graph.ProvidersOf
+    - evidence.snapshot.providers
+    - evidence.snapshot.coverage
     - graph.Graph.Dependents
-    - parser.Parse
-    - parser.Frontmatter
+    - evidence.Workspace.snapshot
 
   Invariants:
     - Requests MUST NOT write files or read contents outside the root, including through symlinks
     - The contract text, handles and review ID MUST describe the same saved bytes
     - Handles MUST be exact and unresolved or ambiguous dependencies MUST remain visible
     - Missing, untracked, unavailable and outside evidence MUST be reported as different states
+    - A linked test in a hidden folder MUST be reported by its state, because fingerprints accept it
     - Every test link MUST appear in source order, including repeated and unreadable links
     - An unreadable folder or contract MUST NOT prevent an answer about another unit
     - Contract text MUST be returned exactly or reported as unavailable

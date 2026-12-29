@@ -45,7 +45,7 @@ func inspect(t *testing.T, w *Workspace, name string) *Context {
 	return c
 }
 
-const unit = `@test: "unit_test.go"
+const unitText = `@test: "unit_test.go"
 @test: "gone_test.go"
 @test: "unit_test.go"
 @test: "../../secret_test.go"
@@ -70,7 +70,7 @@ Feature: Unit
 func fixture(t *testing.T) string {
 	root := t.TempDir()
 	write(t, root, "app/unit.go", "source")
-	write(t, root, "app/unit.go.trellis", unit)
+	write(t, root, "app/unit.go.trellis", unitText)
 	write(t, root, "app/unit_test.go", "test")
 	write(t, root, "base.go.trellis", "Feature: Base\n  \"B\"\n  Provides:\n    - Base.load\n    - Shared.twice\n")
 	write(t, root, "other.go.trellis", "Feature: Other\n  \"O\"\n  Provides:\n    - Shared.twice\n  Consumes:\n    - Unit.run\n")
@@ -81,7 +81,7 @@ func TestContext(t *testing.T) {
 	root := fixture(t)
 	w := open(t, root)
 	c := inspect(t, w, "app/unit.go")
-	if c.Contract.Text != unit || c.Contract.State != present || c.Source != (File{Path: "app/unit.go", State: present}) {
+	if c.Contract.Text != unitText || c.Contract.State != present || c.Source != (File{Path: "app/unit.go", State: present}) {
 		t.Fatalf("contract: %+v %+v", c.Contract, c.Source)
 	}
 	if !reflect.DeepEqual(c.Provides, []Provided{{Handle: "Unit.run", Source: "symbol:Run", Description: "-> Result"}}) {
@@ -396,5 +396,45 @@ func TestContextLinksThroughParents(t *testing.T) {
 		if (want.state == present) != (c.Review.ID != "") || (want.state == present) != (c.Review.Status == "untracked") {
 			t.Errorf("%s: review disagrees with the link: %+v", want.name, c.Review)
 		}
+	}
+}
+
+func TestContextTestReferences(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.go", "source")
+	write(t, root, "a_test", "test")
+	write(t, root, ".hidden/a_test", "test")
+	w := open(t, root)
+	write(t, root, "a.go.trellis", "@test: a_test\nFeature: A\n  \"A\"\n")
+	if c := inspect(t, w, "a.go"); c.Contract.State != present || len(c.Tests) != 1 || c.Tests[0].State != invalid || c.Review.Status != unreadable {
+		t.Fatalf("unquoted link disagrees with the review: %+v %+v", c.Tests, c.Review)
+	}
+	// Fingerprints accept a named test in a hidden folder, so the context does.
+	write(t, root, "a.go.trellis", "@test: \".hidden/a_test\"\nFeature: A\n  \"A\"\n")
+	if c := inspect(t, w, "a.go"); c.Tests[0].State != present || c.Review.Status != "untracked" {
+		t.Fatalf("hidden test: %+v %+v", c.Tests, c.Review)
+	}
+}
+
+func BenchmarkContext(b *testing.B) {
+	for _, n := range []int{50, 1000} {
+		b.Run(fmt.Sprint(n), func(b *testing.B) {
+			root := b.TempDir()
+			for i := range n {
+				text := fmt.Sprintf("Feature: U%d\n  \"Unit\"\n  Provides:\n    - U%d.run\n  Consumes:\n    - U%d.run\n  Invariants:\n    - Results MUST be stable\n  Scenario (happy-path): Run\n    Given input\n    When it runs\n    Then it returns\n", i, i, i/2)
+				if err := os.WriteFile(filepath.Join(root, fmt.Sprintf("u%d.go.trellis", i)), []byte(text), 0o600); err != nil {
+					b.Fatal(err)
+				}
+			}
+			w, err := Open(root)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for b.Loop() {
+				if _, err := w.Context("u1.go"); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
