@@ -1,6 +1,9 @@
 package lsp
 
 import (
+	"go/ast"
+	goparser "go/parser"
+	"go/token"
 	"math"
 	"os"
 	"path/filepath"
@@ -67,10 +70,63 @@ func (s *Server) implementation(_ *glsp.Context, params *protocol.Implementation
 		return nil, nil
 	}
 	var pos protocol.Position
-	if a := site.Anchor; a != nil && a.StartLine > 0 && a.EndLine >= a.StartLine && a.EndLine <= math.MaxInt32 {
-		pos.Line = uint32(a.StartLine - 1)
+	if a := site.Anchor; a != nil {
+		switch {
+		case a.StartLine > 0 && a.EndLine >= a.StartLine && a.EndLine <= math.MaxInt32:
+			pos.Line = uint32(a.StartLine - 1)
+		case a.Kind == "symbol":
+			source := uriToPath(string(*target))
+			if filepath.Ext(source) == ".go" {
+				pos = goSymbolPosition(source, a.Target)
+			}
+		}
 	}
 	return protocol.Location{URI: *target, Range: protocol.Range{Start: pos, End: pos}}, nil
+}
+
+// Restrict matches to declarations in the paired file. Methods on different
+// receivers may share a name, in which case there is no unique jump target.
+func goSymbolPosition(path, symbol string) protocol.Position {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return protocol.Position{}
+	}
+	files := token.NewFileSet()
+	file, err := goparser.ParseFile(files, path, src, goparser.SkipObjectResolution)
+	if err != nil {
+		return protocol.Position{}
+	}
+	name := strings.TrimPrefix(symbol, file.Name.Name+".")
+	var matches []*ast.Ident
+	match := func(id *ast.Ident) {
+		if id.Name == name && name != "_" {
+			matches = append(matches, id)
+		}
+	}
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			match(d.Name)
+		case *ast.GenDecl:
+			for _, spec := range d.Specs {
+				switch s := spec.(type) {
+				case *ast.TypeSpec:
+					match(s.Name)
+				case *ast.ValueSpec:
+					for _, id := range s.Names {
+						match(id)
+					}
+				}
+			}
+		}
+	}
+	if len(matches) != 1 {
+		return protocol.Position{}
+	}
+	// Always use physical positions, even in generated files with //line directives.
+	p := files.PositionFor(matches[0].Pos(), false)
+	line := src[p.Offset-(p.Column-1) : p.Offset]
+	return protocol.Position{Line: uint32(p.Line - 1), Character: characterColumn(line, uint(len(line)))}
 }
 
 func (s *Server) documentLinks(_ *glsp.Context, params *protocol.DocumentLinkParams) ([]protocol.DocumentLink, error) {

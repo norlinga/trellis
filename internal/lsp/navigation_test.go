@@ -100,3 +100,54 @@ Feature: Sample "A short summary."
 		}
 	}
 }
+
+func TestGoSymbolImplementation(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "parser.go")
+	const source = `package parser
+//line generated.go:101
+func Parse() { var Count int; _ = Count }
+type Reader struct{}
+func (Reader) Open() {}
+func (Reader) Close() {}
+func (Writer) Close() {}
+var Count int
+const 名, Limit = 1, 2
+`
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := New()
+	if err := s.workspace.load(root); err != nil {
+		t.Fatal(err)
+	}
+	var params protocol.ImplementationParams
+	params.TextDocument.URI = protocol.DocumentUri(pathToURI(path + ".trellis"))
+	params.Position = protocol.Position{Line: 2, Character: 8}
+	check := func(symbol string, line, column uint32) {
+		t.Helper()
+		s.track(params.TextDocument.URI, []byte(`Feature: Sample "A short summary."
+  Provides:
+    - parser.Parse @source("symbol:`+symbol+`")
+`))
+		got, err := s.implementation(nil, &params)
+		pos := protocol.Position{Line: line, Character: column}
+		want := protocol.Location{URI: protocol.DocumentUri(pathToURI(path)), Range: protocol.Range{Start: pos, End: pos}}
+		if err != nil || got != want {
+			t.Errorf("%s: got %v, %v, want %v", symbol, got, err, want)
+		}
+	}
+	check("Parse", 2, 5)
+	check("parser.Parse", 2, 5)
+	check("Reader", 3, 5)
+	check("Open", 4, 14)
+	check("Close", 0, 0)
+	check("Count", 7, 4)
+	check("Limit", 8, 9)
+	check("parse", 0, 0)
+	check("other.Parse", 0, 0)
+	if err := os.WriteFile(path, []byte(source+"func ("), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check("Parse", 0, 0)
+}

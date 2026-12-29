@@ -1,7 +1,7 @@
-@source-hash: "sha256:b825fde5b659d806d4cda837613707016772cd130f173165cc81c90e647dd640"
-@contract-hash: "sha256:6ed9ce965b73dcca785cfb3e3d39d1c423a616fecb273ea9915fcfaa833a98ca"
-@verification-hash: "sha256:deab699a248cfe47962887eadd318f93ae03ab95d9d56b2a7602676e8ee42133"
-@reconciliation: "initial review: Tested line and label navigation, repeated links, UTF-16 path spans, missing targets and workspace escapes."
+@source-hash: "sha256:5c552d6babd41a76b0beda2a5e358ae0ca789a5459399eb3fe0901b72cfd8e30"
+@contract-hash: "sha256:afc67a82d52687c7e9d178b1b8966e137601d1a8ea35c91017d3d51e9c96dd30"
+@verification-hash: "sha256:e513e97c8aac66edd31fde89c9570a58c63eaac8c34498f1f7804e1abb045e21"
+@reconciliation: "updated contract: Verified unique Go functions, methods, types and values, physical UTF-16 offsets, ambiguous names and broken syntax with TestGoSymbolImplementation."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -26,7 +26,8 @@ Feature: Navigate to implementation and verification
 
   Invariants:
     - Navigation MUST only return regular files within the workspace after symlink resolution
-    - A Provides handle MUST jump to the first anchored line or file start for opaque or missing anchors
+    - A Provides handle MUST jump to the first anchored line or the unique Go declaration named by a symbol anchor
+    - Missing, ambiguous or unsupported anchors and invalid Go syntax MUST fall back to file start
     - Consumes entries MUST NOT navigate to the local source
     - Each quoted relative @test path MUST resolve against the sidecar directory in the open buffer
     - Test links MUST span only the path inside the quotes
@@ -40,3 +41,8 @@ Feature: Navigate to implementation and verification
     Given a test path through a symlink to a directory outside the workspace
     When the client requests document links
     Then the unsafe link MUST be omitted
+
+  Scenario (negative): Ambiguous method
+    Given two receiver types declaring the same method name in one Go file
+    When the user requests implementation for that symbol
+    Then the editor opens the source without guessing a receiver
