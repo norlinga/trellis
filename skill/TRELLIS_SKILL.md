@@ -122,10 +122,12 @@ saved files and never write. Without them, use the CLI commands below.
 
 | When | Tool | Then |
 |---|---|---|
+| At the start of work in an unfamiliar project | `trellis_workspace` | Note the open problems before you add your own |
 | Before you create a unit, or when you do not know the owner | `trellis_search` | If a plausible provider exists, ask whether to extend it |
 | Before you change a unit | `trellis_context` | Preserve the invariants, respect `OutOfScope:` and note existing drift |
 | Before you change what a provided handle promises | `trellis_impact` | Read the affected contracts and run their linked tests |
 | After a change, before you report it as done | `trellis_review` with the changed paths | Explain each removed guarantee, fix unresolved consumers, then check and reconcile units that need review |
+| Before you finish | `trellis_check` for the folders you changed | Fix errors and explain each remaining warning or review |
 
 Interpret the results with care:
 
@@ -134,6 +136,8 @@ Interpret the results with care:
 - Read `graph.skipped` and every omitted count before you rely on a list.
 - Indirect consumers are possible effects. Read the contract to decide.
 - A linked test names a file to run. It does not show that the test passed.
+- Only `passed` from `trellis_check` is a pass. `incomplete` means that Trellis
+  could not see everything. `tests` is always `not_run`, so run them yourself.
 - `needs_review` asks for judgment. Compare source, contract and tests before
   you record a decision. Never reconcile only to clear the flag.
 - Report `preexisting` problems separately from your change. Do not reconcile

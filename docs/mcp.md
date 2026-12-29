@@ -15,10 +15,12 @@ Choose a tool by the question you have:
 
 | Question | Tool |
 |---|---|
+| What is the state of this project? | `trellis_workspace` |
 | Does something already do this, and where? | `trellis_search` |
 | What must I preserve in this file? | `trellis_context` |
 | Who can a change to this handle affect? | `trellis_impact` |
 | What did this change do, and what needs review? | `trellis_review` |
+| Do the saved files pass every check? | `trellis_check` |
 
 ## trellis_search
 
@@ -84,6 +86,40 @@ inside a submodule either.
 
 The tool runs Git only to read history. It does not read or update the index,
 contact a remote or run programs from the Git configuration.
+
+## trellis_check
+
+Pass `scope`, one source, contract or folder, or omit it for the whole
+workspace. `checks` selects from `lint`, `dependencies`, `policy`, `coverage`
+and `review`. The default is all of them.
+
+| Status | Meaning |
+|---|---|
+| `passed` | The requested checks found nothing, except checks that do not apply |
+| `attention_required` | There are warnings, or units need review |
+| `incomplete` | Something could not be read or checked, or nothing was checked |
+| `failed` | There are errors |
+
+`checks` gives the state of each check. `not_configured` means that the project
+has no policy or coverage file, and does not prevent `passed`. `tests` is always
+`not_run`. `findings` lists up to 50, errors first.
+
+`not_applicable` means that a check had nothing in scope. Read `detail`, because
+contracts outside the coverage scope have no review check. A contract with
+invalid syntax makes dependency and policy checks `incomplete` everywhere,
+because its dependencies are unknown. Linked folders are not followed and do
+not change the status. `graph.skipped` lists them.
+
+Dependency and policy rules use the whole workspace even with a smaller scope.
+A coverage scope limits review findings to its sources, as in the editor.
+`trellis_check` reports the current state. Use `trellis_review` to find out what
+one change did.
+
+## trellis_workspace
+
+Takes no arguments. Returns counts of contracts, dependencies, owners, stability
+and coverage, the review backlog, the state of each check and the ten most
+serious findings.
 
 ## trellis_context
 
