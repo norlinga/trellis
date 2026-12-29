@@ -26,6 +26,14 @@ type reviewStatus struct {
 }
 
 func (h *reviewHandler) Handle(ctx *glsp.Context) (any, bool, bool, error) {
+	if ctx.Method == "trellis/workspaceSummary" && h.IsInitialized() {
+		w := h.server.workspace
+		w.mu.RLock()
+		root := w.rootPath
+		w.mu.RUnlock()
+		report, err := summarize(root)
+		return report, true, true, err
+	}
 	if ctx.Method != "trellis/reviewStatus" || !h.IsInitialized() {
 		return h.Handler.Handle(ctx)
 	}

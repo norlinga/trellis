@@ -1,0 +1,29 @@
+@source-hash: "sha256:15df99888197a8651e397d93828624734b9ccfaede0eacd1f70c91c6840234d4"
+@contract-hash: "sha256:b8812eb245839206ca5f7ea6785a77c43eaea3319040a1e6a6002a1cda35368b"
+@verification-hash: "sha256:9a9985d695355cc1b0a3fbd3c01ea767fb7823dcdd802eda63d6054488116163"
+@reconciliation: "initial review: CLI coverage tests verify globs, exclusions, malformed scope and both missing halves."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../cli/coverage_test.go"
+
+Feature: Coverage scope
+  "Discovers source and sidecar pairs for CLI and editor reports."
+
+  Provides:
+    - coverage.Scope.Discover @source("symbol:Discover")
+
+  Invariants:
+    - Both halves MUST match globs by source name and exclusions MUST win
+    - Missing sources and missing contracts MUST remain visible
+
+  Scenario (happy-path): Partial adoption
+    Given a scoped source without a contract
+    When coverage runs
+    Then the pair contains only the source
+
+  Scenario (negative): Invalid scope
+    Given an invalid pattern
+    When coverage runs
+    Then discovery MUST return an error

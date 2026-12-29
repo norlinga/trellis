@@ -1,0 +1,102 @@
+// Package coverage discovers source and contract pairs using project globs.
+package coverage
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/bmatcuk/doublestar/v4"
+)
+
+const File = ".trellis-coverage"
+
+type Scope struct {
+	Include, Exclude []string
+}
+
+func (s *Scope) load(root string) error {
+	name := filepath.Join(root, File)
+	data, err := os.ReadFile(name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	for i, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, pattern, _ := strings.Cut(line, " ")
+		pattern = strings.TrimSpace(pattern)
+		switch key {
+		case "include":
+			s.Include = append(s.Include, pattern)
+		case "exclude":
+			s.Exclude = append(s.Exclude, pattern)
+		default:
+			return fmt.Errorf("%s:%d: expected include or exclude followed by a glob", name, i+1)
+		}
+	}
+	for _, patterns := range [][]string{s.Include, s.Exclude} {
+		for _, pattern := range patterns {
+			if !fs.ValidPath(pattern) || pattern == "." || !doublestar.ValidatePattern(pattern) {
+				return fmt.Errorf("invalid root-relative coverage glob %q", pattern)
+			}
+		}
+	}
+	return nil
+}
+
+func matchesCoverage(patterns []string, name string) bool {
+	for _, pattern := range patterns {
+		if doublestar.MatchUnvalidated(pattern, name) {
+			return true
+		}
+	}
+	return false
+}
+
+type Pair struct{ Source, Sidecar bool }
+
+// Match both halves on the source name so that deletion of a source file
+// cannot hide its remaining sidecar. Only regular files count as either half.
+func (s Scope) Discover(root string) (map[string]Pair, error) {
+	if err := s.load(root); err != nil {
+		return nil, err
+	}
+	pairs := make(map[string]Pair)
+	err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if name != "." && strings.HasPrefix(entry.Name(), ".") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if name == "." {
+			return fmt.Errorf("%s is not a directory", root)
+		}
+		if !entry.Type().IsRegular() {
+			return nil
+		}
+		source, sidecar := strings.CutSuffix(name, ".trellis")
+		if source == File || strings.HasSuffix(source, ".trellis-policy") ||
+			(len(s.Include) > 0 && !matchesCoverage(s.Include, source)) || matchesCoverage(s.Exclude, source) {
+			return nil
+		}
+		pair := pairs[source]
+		if sidecar {
+			pair.Sidecar = true
+		} else {
+			pair.Source = true
+		}
+		pairs[source] = pair
+		return nil
+	})
+	return pairs, err
+}

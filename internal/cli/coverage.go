@@ -3,26 +3,19 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
-	"github.com/bmatcuk/doublestar/v4"
 	"github.com/spf13/cobra"
 
+	"github.com/norlinga/trellis/internal/coverage"
 	"github.com/norlinga/trellis/internal/fingerprint"
 )
 
-const coverageFile = ".trellis-coverage"
-
-type coverageScope struct {
-	include, exclude []string
-}
+const coverageFile = coverage.File
 
 func newCoverageCmd() *cobra.Command {
-	var scope coverageScope
+	var scope coverage.Scope
 	var check bool
 	cmd := &cobra.Command{
 		Use:   "coverage [directory]",
@@ -39,97 +32,14 @@ func newCoverageCmd() *cobra.Command {
 			return reportCoverage(cmd, root, scope, check)
 		},
 	}
-	cmd.Flags().StringArrayVar(&scope.include, "include", nil, "add a source glob (e.g. 'app/**/*.rb')")
-	cmd.Flags().StringArrayVar(&scope.exclude, "exclude", nil, "exclude a source glob (e.g. 'app/generated/**')")
+	cmd.Flags().StringArrayVar(&scope.Include, "include", nil, "add a source glob (e.g. 'app/**/*.rb')")
+	cmd.Flags().StringArrayVar(&scope.Exclude, "exclude", nil, "exclude a source glob (e.g. 'app/generated/**')")
 	cmd.Flags().BoolVar(&check, "check", false, "fail on missing sidecars, missing sources or an empty scope")
 	return cmd
 }
 
-func (s *coverageScope) load(root string) error {
-	name := filepath.Join(root, coverageFile)
-	data, err := os.ReadFile(name)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	for i, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		key, pattern, _ := strings.Cut(line, " ")
-		pattern = strings.TrimSpace(pattern)
-		switch key {
-		case "include":
-			s.include = append(s.include, pattern)
-		case "exclude":
-			s.exclude = append(s.exclude, pattern)
-		default:
-			return fmt.Errorf("%s:%d: expected include or exclude followed by a glob", name, i+1)
-		}
-	}
-	for _, patterns := range [][]string{s.include, s.exclude} {
-		for _, pattern := range patterns {
-			if !fs.ValidPath(pattern) || pattern == "." || !doublestar.ValidatePattern(pattern) {
-				return fmt.Errorf("invalid root-relative coverage glob %q", pattern)
-			}
-		}
-	}
-	return nil
-}
-
-func matchesCoverage(patterns []string, name string) bool {
-	for _, pattern := range patterns {
-		if doublestar.MatchUnvalidated(pattern, name) {
-			return true
-		}
-	}
-	return false
-}
-
-type coveragePair struct{ source, sidecar bool }
-
-// Match both halves on the source name so that deletion of a source file
-// cannot hide its remaining sidecar. Only regular files count as either half.
-func (s coverageScope) discover(root string) (map[string]coveragePair, error) {
-	pairs := make(map[string]coveragePair)
-	err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if name != "." && strings.HasPrefix(entry.Name(), ".") {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if name == "." {
-			return fmt.Errorf("%s is not a directory", root)
-		}
-		if !entry.Type().IsRegular() {
-			return nil
-		}
-		source, sidecar := strings.CutSuffix(name, ".trellis")
-		if source == coverageFile || strings.HasSuffix(source, ".trellis-policy") ||
-			(len(s.include) > 0 && !matchesCoverage(s.include, source)) || matchesCoverage(s.exclude, source) {
-			return nil
-		}
-		pair := pairs[source]
-		if sidecar {
-			pair.sidecar = true
-		} else {
-			pair.source = true
-		}
-		pairs[source] = pair
-		return nil
-	})
-	return pairs, err
-}
-
-func reportCoverage(cmd *cobra.Command, root string, scope coverageScope, check bool) error {
-	if err := scope.load(root); err != nil {
-		return err
-	}
-	pairs, err := scope.discover(root)
+func reportCoverage(cmd *cobra.Command, root string, scope coverage.Scope, check bool) error {
+	pairs, err := scope.Discover(root)
 	if err != nil {
 		return err
 	}
@@ -143,10 +53,10 @@ func reportCoverage(cmd *cobra.Command, root string, scope coverageScope, check 
 	for _, name := range names {
 		pair := pairs[name]
 		switch {
-		case !pair.source:
+		case !pair.Source:
 			orphans++
 			fmt.Fprintf(out, "missing source: %s.trellis\n", name)
-		case !pair.sidecar:
+		case !pair.Sidecar:
 			missing++
 			fmt.Fprintf(out, "missing sidecar: %s\n", name)
 		default:
