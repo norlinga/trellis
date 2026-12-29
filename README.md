@@ -10,6 +10,7 @@ requirement. Trellis shows which guarantees changed, identifies declared
 consumers and flags files that have changed since their last review.
 
 - [Why keep three views of a feature?](docs/philosophy.md)
+- [Explore local MCP and a shared Trellis service](docs/agent-services.md) (proposal)
 - [Adopt Trellis in an existing project](docs/adoption.md)
 - [Run the ticket limit example](examples/review/README.md)
 - [Write a sidecar](spec/format.md) or [configure architecture policies](spec/policy.md)
