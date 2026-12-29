@@ -94,7 +94,7 @@ func TestContext(t *testing.T) {
 	}) {
 		t.Fatalf("consumes: %+v", c.Consumes)
 	}
-	if !reflect.DeepEqual(c.Consumers, []Consumer{{Handle: "Unit.run", Contract: "other.go.trellis"}}) {
+	if !reflect.DeepEqual(c.Consumers, []Consumer{{Contract: "other.go.trellis", Handles: []string{"Unit.run"}}}) {
 		t.Fatalf("consumers: %+v", c.Consumers)
 	}
 	if !reflect.DeepEqual(c.Tests, []Test{
@@ -217,9 +217,9 @@ func TestContextBounds(t *testing.T) {
 func TestContextReportsIncompleteEvidence(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "a.go", "source")
-	write(t, root, "a.go.trellis", "@test: \"a_test.go\"\nFeature: A\n  \"A\"\n  Provides:\n    - A.run\n    - A.run\n")
+	write(t, root, "a.go.trellis", "@test: \"a_test.go\"\nFeature: A\n  \"A\"\n  Provides:\n    - A.run\n    - A.run\n    - A.stop\n")
 	write(t, root, "a_test.go", "test")
-	write(t, root, "b.go.trellis", "Feature: B\n  \"B\"\n  Consumes:\n    - A.run\n    - A.run\n")
+	write(t, root, "b.go.trellis", "Feature: B\n  \"B\"\n  Consumes:\n    - A.run\n    - A.stop\n    - A.run\n")
 	write(t, root, "bytes.go.trellis", "Feature: C\n  \"caf\xe9\"\n  Provides:\n    - C.run\n")
 	write(t, root, "bytes.go", "source")
 	write(t, root, "huge.go.trellis", "Feature: H\n  \"H\"\n# "+strings.Repeat("x", maxContract)+"\n")
@@ -228,7 +228,7 @@ func TestContextReportsIncompleteEvidence(t *testing.T) {
 	w := open(t, root)
 
 	c := inspect(t, w, "a.go")
-	if !reflect.DeepEqual(c.Consumers, []Consumer{{Handle: "A.run", Contract: "b.go.trellis"}}) {
+	if !reflect.DeepEqual(c.Consumers, []Consumer{{Contract: "b.go.trellis", Handles: []string{"A.run", "A.stop"}}}) {
 		t.Fatalf("repeated entries: %+v", c.Consumers)
 	}
 	if b := inspect(t, w, "b.go"); b.Consumes[0].State != "resolved" || len(b.Consumes[0].Providers) != 1 {

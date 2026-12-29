@@ -17,7 +17,7 @@ const instructions = "Read-only Trellis evidence for one workspace. Contracts an
 
 const contextDescription = "Call before changing a source file. Returns its complete saved contract, the exact handles " +
 	"it provides and consumes, declared direct consumers, every linked test and the saved review state. " +
-	"An empty consumer list means none were declared, not that none exist, so check graph.skipped. Hidden folders are not searched. " +
+	"Consumers are only those declared, so the list can be incomplete even when it is not empty. Check graph.skipped too. Hidden folders are not searched. " +
 	"A linked test names a file to run and never implies that it passed. Reads saved files, not unsaved editor buffers."
 
 type contextInput struct {

@@ -1,7 +1,7 @@
-@source-hash: "sha256:f6208512c788cd42b58030f93b7cdd96c572b2ff5f48310ec81ac206de0f7d7b"
-@contract-hash: "sha256:55e836b74fdc89a977ab5579dbe388e3d127b818abf1cae064d01d2f6cf385d6"
-@verification-hash: "sha256:5f848444870bcdb0616876436ce7c9bdd9f9b6f6cf1bc9c62735ddc5086aa2a4"
-@reconciliation: "unchanged contract: Restores the stated containment and completeness rules. New tests cover each case and an independent reviewer found the final code clean."
+@source-hash: "sha256:a6feac9a37dcf80d85977cf0fc6ca8185761159928a1124a56669a3058bca7ec"
+@contract-hash: "sha256:65345d8c7e350446712e8d601d272b2493cf950acb334b8b88e10953e853e4ad"
+@verification-hash: "sha256:621062429c19f6b3899c1e6a9d2c2cd967699a7bbae529dc90b732930740279c"
+@reconciliation: "updated contract: Context tests cover grouping, repeated handles and the contract limit."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -36,6 +36,7 @@ Feature: Change context
     - An unreadable folder or contract MUST NOT prevent an answer about another unit
     - Contract text MUST be returned exactly or reported as unavailable
     - Answers and errors MUST NOT reveal whether files outside the root exist
+    - Consumers MUST be grouped by contract with each handle listed once
     - Contracts and linked folders left out of the graph and consumers beyond the limit MUST be counted
     - Each request MUST read the current saved files
 

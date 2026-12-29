@@ -1,7 +1,7 @@
 @source-hash: "sha256:1a1f277ec6d8c4f11f2531e6fcca51a81502035ca4d8226eb6f4b905a0d5477a"
-@contract-hash: "sha256:1bc989e5e89b0c8a5ef6eb38fa9cfab9dee3f6d9d874f709024699a4f2d0a00d"
+@contract-hash: "sha256:6e6fd1e68cd62176e9d6d6d77c44a4721114061d19693ccfb42492f2d618ae40"
 @verification-hash: "sha256:cc6c6d61998c37dfccd8a56a571f76e4f3e43cf72c231c6432131396e6600159"
-@reconciliation: "updated contract: Malformed sidecars have their own error type. Messages and existing tests are unchanged."
+@reconciliation: "updated contract: Declares the existing MalformedError type. No source change."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -13,6 +13,7 @@ Feature: Review fingerprints
 
   Provides:
     - fingerprint.InspectWithin @source("symbol:InspectWithin")
+    - fingerprint.MalformedError @source("symbol:MalformedError")
     - fingerprint.State.SameInputs @source("symbol:SameInputs")
     - fingerprint.State.ContractChanged @source("symbol:ContractChanged")
     - fingerprint.State.ReviewID @source("symbol:ReviewID")

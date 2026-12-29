@@ -60,8 +60,8 @@ type Consumed struct {
 }
 
 type Consumer struct {
-	Handle   string `json:"handle"`
-	Contract string `json:"contract"`
+	Contract string   `json:"contract"`
+	Handles  []string `json:"handles" jsonschema:"provided handles this contract declares that it consumes"`
 }
 
 type Test struct {
@@ -90,8 +90,8 @@ type Context struct {
 	Review           SavedState `json:"review"`
 	Provides         []Provided `json:"provides"`
 	Consumes         []Consumed `json:"consumes"`
-	Consumers        []Consumer `json:"consumers" jsonschema:"declared direct consumers of the provided handles"`
-	ConsumersOmitted int        `json:"consumers_omitted"`
+	Consumers        []Consumer `json:"consumers" jsonschema:"contracts that declare a direct dependency on this unit, undeclared and indirect dependents are absent"`
+	ConsumersOmitted int        `json:"consumers_omitted" jsonschema:"consuming contracts beyond the limit"`
 	Tests            []Test     `json:"tests" jsonschema:"every test link in source order, says nothing about whether tests passed"`
 	Graph            Coverage   `json:"graph"`
 }
@@ -479,18 +479,22 @@ func (w *Workspace) dependencies(c *Context, g *graph.Graph, target *graph.Sidec
 		}
 		c.Consumes = append(c.Consumes, item)
 	}
-	// A handle repeated in one contract is still one dependency.
-	seen := map[Consumer]bool{}
+	// Group by contract. A handle repeated in one is still one dependency.
+	index := map[string]int{}
 	for _, e := range g.Dependents(target) {
-		consumer := Consumer{Handle: e.Handle.String(), Contract: w.rel(e.From.Path)}
-		if seen[consumer] {
-			continue
+		contract, handle := w.rel(e.From.Path), e.Handle.String()
+		i, ok := index[contract]
+		if !ok {
+			i = len(index)
+			index[contract] = i
+			if i < maxConsumers {
+				c.Consumers = append(c.Consumers, Consumer{Contract: contract})
+			} else {
+				c.ConsumersOmitted++
+			}
 		}
-		seen[consumer] = true
-		if len(c.Consumers) < maxConsumers {
-			c.Consumers = append(c.Consumers, consumer)
-		} else {
-			c.ConsumersOmitted++
+		if i < maxConsumers && !slices.Contains(c.Consumers[i].Handles, handle) {
+			c.Consumers[i].Handles = append(c.Consumers[i].Handles, handle)
 		}
 	}
 }

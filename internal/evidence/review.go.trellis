@@ -1,13 +1,14 @@
 @source-hash: "sha256:553672a567586d80535729ded8c874026ba1ec39eea7036811b962b557a9becd"
-@contract-hash: "sha256:0d2a1ad282f0ed376e9968fedc53406afad5d8e320fc2eecfb9def6f30808c39"
-@verification-hash: "sha256:8442c4ae6fb43e3b50eb8dfad03072b00d9d8925a32c7ce385dd6d796bba0af4"
-@reconciliation: "unchanged contract: Marks malformed sidecars separately. Editor review tests pass unchanged."
+@contract-hash: "sha256:e2c2ba842d49edf903207ee2d64b59be17b7f6d942feb8ebe1647c13b9163b25"
+@verification-hash: "sha256:c9463bb4e3394c8383b7426959f993319e93560fe51c4c8327ec03acbaf89dcb"
+@reconciliation: "updated contract: Declares its existing use of MalformedError. No source change."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
 @reviewed: 2026-12-28
 @test: "../lsp/review_test.go"
 @test: "context_test.go"
+@allow-many-consumes: "Every dependency is one part of the fingerprint state being reported."
 
 Feature: Saved review inspection
   "Reads the review state of one contract for the editor and agents without protocol types."
@@ -18,6 +19,7 @@ Feature: Saved review inspection
 
   Consumes:
     - fingerprint.InspectWithin
+    - fingerprint.MalformedError
     - fingerprint.State.Status
     - fingerprint.State.ReviewID
     - fingerprint.State.ContractChanged

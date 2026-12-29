@@ -20,7 +20,7 @@ Pass `path`, a source file or its sidecar relative to the root.
 | `source`, `contract` | Whether each file is present. `contract.text` is the whole sidecar, including invariants and exclusions |
 | `review` | Saved fingerprint state. `review_id` identifies the inspected bytes and authorizes nothing |
 | `provides`, `consumes` | Exact handles. Dependencies are `resolved`, `unresolved` or `ambiguous`, with their providers |
-| `consumers` | Declared direct consumers, up to 100. `consumers_omitted` counts the rest. Use `trellis graph dependents` for all of them |
+| `consumers` | Contracts that declare a direct dependency, with the handles each one uses, up to 100 contracts. `consumers_omitted` counts the rest. Use `trellis graph dependents` for all of them |
 | `tests` | Every `@test` link in order. A link says nothing about whether the test passed |
 | `graph` | How many contracts were searched, and which contracts, unreadable folders and links to folders or outside the root were skipped |
 
@@ -32,8 +32,9 @@ These states mean different things:
   review is also unavailable when its source or a linked test is missing.
 - **outside**: a test link leaves the root, so Trellis did not read it.
 
-An empty consumer list means that none were declared in the contracts that
-could be read. Check `graph.skipped` before relying on it.
+The consumer list holds only declared dependencies. A caller that never
+declared one is absent, so even a list with entries can be incomplete.
+Check `graph.skipped` for contracts that could not be read.
 
 ## Limits
 
