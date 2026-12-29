@@ -1,7 +1,7 @@
-@source-hash: "sha256:1835375ede50d4118662100a5a50dc93f1fbdb60ab383df890f6aaece4a20c2d"
-@contract-hash: "sha256:99e9d565694eac00e7e37f4d9f10d035eeda23d7d51348dcfa959ef6aa36a389"
+@source-hash: "sha256:3edebe247527230536d4d8d2b5087ce3ab8168728690355dc8c81c5da77330d6"
+@contract-hash: "sha256:3f5ae791b66a71602c9a96d4d3cfa6ffcc0aec6d8515ae6e7d1c292ede21a593"
 @verification-hash: "sha256:71c5ffa9361a34ccd91cb2c2b49e8207a96e3693c8278d02c02b2d5b513ecc51"
-@reconciliation: "updated contract: TestReviewRequest reports contract changes and leaves the flag clear for a test-only change."
+@reconciliation: "updated contract: Now adapts the shared inspection to URIs. Request and boundary tests pass unchanged."
 @allow-many-consumes: "The editor request handler combines saved review evidence with workspace summaries."
 @owner: TrellisProject
 @stability: experimental
@@ -16,10 +16,7 @@ Feature: Saved review status
     - lsp.reviewHandler.Handle @source("symbol:Handle")
 
   Consumes:
-    - fingerprint.InspectWithin
-    - fingerprint.State.Status
-    - fingerprint.State.ReviewID
-    - fingerprint.State.ContractChanged
+    - evidence.SavedReview
     - lsp.pathToURI
     - lsp.summarize
 

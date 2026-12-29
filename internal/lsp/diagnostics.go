@@ -7,6 +7,7 @@ import (
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
+	"github.com/norlinga/trellis/internal/evidence"
 	"github.com/norlinga/trellis/internal/graph"
 	"github.com/norlinga/trellis/internal/lint"
 	"github.com/norlinga/trellis/internal/parser"
@@ -27,7 +28,7 @@ func (w *workspace) diagnostics(open map[protocol.DocumentUri][]byte) map[string
 	visible := make(map[string]bool)
 	for uri, src := range open {
 		path := uriToPath(string(uri))
-		if !inWorkspace(root, path) {
+		if !evidence.InScope(root, path) {
 			continue
 		}
 		delete(sidecars, path)

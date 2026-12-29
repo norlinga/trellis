@@ -1,0 +1,61 @@
+@source-hash: "sha256:d068c6b8c0dfde31fd28dc27024d2fc93487a454476ebf2be7bd1ba38047b66a"
+@contract-hash: "sha256:55e836b74fdc89a977ab5579dbe388e3d127b818abf1cae064d01d2f6cf385d6"
+@verification-hash: "sha256:2a4577e935e177d6fb0a39967c5fbff9c0a0e593a5c70b8787558b2d3044d22e"
+@reconciliation: "initial review: Context tests cover evidence states, containment, incomplete graphs and limits. An independent review's findings were fixed with tests."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "context_test.go"
+@allow-many-consumes: "One answer combines contract text, graph resolution and review state."
+
+Feature: Change context
+  "Gathers what a change to one unit must preserve from the saved files under a root."
+
+  Provides:
+    - evidence.Open @source("symbol:Open")
+    - evidence.Workspace.Context @source("symbol:Context")
+
+  Consumes:
+    - evidence.SavedReview
+    - evidence.InScope
+    - graph.SourcePathFor
+    - graph.Build
+    - graph.Extract
+    - graph.Graph.ProvidersOf
+    - graph.Graph.Dependents
+    - parser.Parse
+    - parser.Frontmatter
+
+  Invariants:
+    - Requests MUST NOT write files or read contents outside the root, including through symlinks
+    - The contract text, handles and review ID MUST describe the same saved bytes
+    - Handles MUST be exact and unresolved or ambiguous dependencies MUST remain visible
+    - Missing, untracked, unavailable and outside evidence MUST be reported as different states
+    - Every test link MUST appear in source order, including repeated and unreadable links
+    - An unreadable folder or contract MUST NOT prevent an answer about another unit
+    - Contract text MUST be returned exactly or reported as unavailable
+    - Answers and errors MUST NOT reveal whether files outside the root exist
+    - Contracts and linked folders left out of the graph and consumers beyond the limit MUST be counted
+    - Each request MUST read the current saved files
+
+  OutOfScope:
+    - Unsaved editor buffers
+    - Running tests or judging whether they passed
+    - Git comparisons
+    - Recording review decisions
+
+  Scenario (happy-path): Before an edit
+    Given a source with a contract, a consumer and linked tests
+    When an agent requests its context
+    Then the answer holds the full contract, the declared consumer and every test link
+
+  Scenario (negative): Path escape
+    Given a path that leaves the root by name or through a symlink
+    When an agent requests its context
+    Then the request MUST fail without returning file contents
+
+  Scenario (negative): Unreadable consumer
+    Given a contract elsewhere in the root that does not parse
+    When an agent requests the context of its provider
+    Then the answer names the skipped contract

@@ -2,15 +2,13 @@ package lsp
 
 import (
 	"encoding/json"
-	"errors"
 	"net/url"
-	"os"
 	"path/filepath"
 
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
-	"github.com/norlinga/trellis/internal/fingerprint"
+	"github.com/norlinga/trellis/internal/evidence"
 )
 
 type reviewHandler struct {
@@ -61,46 +59,18 @@ func (h *reviewHandler) Handle(ctx *glsp.Context) (any, bool, bool, error) {
 	return status, true, true, nil
 }
 
-func unavailable(err error) *reviewStatus {
-	return &reviewStatus{Status: "unavailable", Tests: []string{}, Detail: err.Error()}
-}
-
+// savedReview adapts the shared inspection to editor URIs.
 func savedReview(root, path string) *reviewStatus {
-	if !inWorkspace(root, path) {
+	r := evidence.SavedReview(root, path)
+	if r == nil {
 		return nil
 	}
-	base, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		return unavailable(err)
+	result := &reviewStatus{Status: r.Status, ReviewID: r.ID, ContractChanged: r.ContractChanged, Detail: r.Detail, Tests: make([]string, 0, len(r.Tests))}
+	if r.Missing != "" {
+		result.Missing = pathToURI(r.Missing)
 	}
-	resolved, err := filepath.EvalSymlinks(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return unavailable(err)
-	}
-	// InspectWithin checks linked tests and rejects symlink leaves. Check
-	// parent directories too, before reading the sidecar or paired source.
-	if !inWorkspace(base, resolved) {
-		return nil
-	}
-	state, err := fingerprint.InspectWithin(path, root)
-	if err != nil {
-		result := unavailable(err)
-		// A first inspection can fail before we have a list of linked tests.
-		// Watch the missing local input so creating it can repair the display.
-		var pe *os.PathError
-		if errors.Is(err, os.ErrNotExist) && errors.As(err, &pe) {
-			if rel, e := filepath.Rel(base, pe.Path); e == nil && filepath.IsLocal(rel) {
-				result.Missing = pathToURI(filepath.Join(root, rel))
-			}
-		}
-		return result
-	}
-	result := &reviewStatus{Status: state.Status(), ReviewID: state.ReviewID(), ContractChanged: state.ContractChanged(), Tests: make([]string, 0, len(state.Tests))}
-	for _, test := range state.Tests {
-		result.Tests = append(result.Tests, pathToURI(filepath.Join(filepath.Dir(path), test)))
+	for _, test := range r.Tests {
+		result.Tests = append(result.Tests, pathToURI(test))
 	}
 	return result
 }

@@ -1,12 +1,13 @@
-@source-hash: "sha256:6836732217cb39ea8f7bc8c3dbd114f52a578d1b3e44713b8e13e195028a33c8"
-@contract-hash: "sha256:dbaa952b4968ef802c9243038b3885634e513b073bd33c2751669aa1977699ea"
+@source-hash: "sha256:5390c3a154beb2ee61cebb6fd7d9b94aed855a86634b0e12091cffa9540a6d20"
+@contract-hash: "sha256:e55e2731d1a399f0fc1d842803817175223601e6c4baadfcb428a7a2685be3a5"
 @verification-hash: "sha256:7270ab9bcc6b58eee34cd6a423d8bbac07b5dfc83b535b1b41e1403e566f8416"
-@reconciliation: "updated contract: Implementation navigation tests verify preserved source anchor lines. Diagnostics and watcher tests cover shared workspace scope."
+@reconciliation: "updated contract: Scope check moved to the evidence package. Workspace and watcher tests pass unchanged."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
 @reviewed: 2026-12-28
 @test: "workspace_test.go"
+@allow-many-consumes: "The index combines discovery, parsing, handle extraction and the shared workspace scope."
 
 Feature: Editor workspace index
   "Resolves cursor positions in the live buffer and indexes saved providers for navigation."
@@ -24,6 +25,7 @@ Feature: Editor workspace index
     - parser.Parse
     - graph.Extract
     - graph.ExtractHandle
+    - evidence.InScope
 
   Invariants:
     - Root selection MUST prefer the first workspace folder, then the root URI, then the root path

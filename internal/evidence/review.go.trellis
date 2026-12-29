@@ -1,0 +1,41 @@
+@source-hash: "sha256:dd846a2dec57830d7c29fe2bd33689d9326f3797ca1b66fbd9442c2dd4841077"
+@contract-hash: "sha256:0d2a1ad282f0ed376e9968fedc53406afad5d8e320fc2eecfb9def6f30808c39"
+@verification-hash: "sha256:1fbc90e95ebac581538cd0530ed4148437424db44b7fa213ff69456770d8aea1"
+@reconciliation: "initial review: Logic moved unchanged from the language server. Its review tests and both editor smoke tests pass."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../lsp/review_test.go"
+@test: "context_test.go"
+
+Feature: Saved review inspection
+  "Reads the review state of one contract for the editor and agents without protocol types."
+
+  Provides:
+    - evidence.SavedReview @source("symbol:SavedReview")
+    - evidence.InScope @source("symbol:InScope")
+
+  Consumes:
+    - fingerprint.InspectWithin
+    - fingerprint.State.Status
+    - fingerprint.State.ReviewID
+    - fingerprint.State.ContractChanged
+
+  Invariants:
+    - Inspection MUST NOT modify files or acknowledge reconciliation
+    - A missing sidecar or one outside the root, including through a symlinked parent, MUST return nil
+    - A failed inspection MUST return unavailable with a detail message and no review ID
+    - A missing input inside the root MUST be identified by path
+    - Test paths MUST preserve link order and repetition
+    - InScope MUST exclude hidden directories and paths outside the root by name
+
+  Scenario (happy-path): Drift since review
+    Given a reviewed contract whose linked test changed
+    When a caller requests the saved review
+    Then the status names the verification change
+
+  Scenario (negative): External folder
+    Given a symlink from the workspace to another folder
+    When a caller names a contract through that link
+    Then no review is returned

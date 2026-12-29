@@ -14,6 +14,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
+	"github.com/norlinga/trellis/internal/evidence"
 	"github.com/norlinga/trellis/internal/graph"
 	"github.com/norlinga/trellis/internal/parser"
 )
@@ -90,29 +91,12 @@ func (w *workspace) load(rootPath string) error {
 	return nil
 }
 
-func inWorkspace(root, path string) bool {
-	if root == "" || !strings.HasSuffix(path, ".trellis") {
-		return false
-	}
-
-	rel, err := filepath.Rel(root, path)
-	if err != nil || !filepath.IsLocal(rel) {
-		return false
-	}
-	for _, dir := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
-		if dir != "." && strings.HasPrefix(dir, ".") {
-			return false
-		}
-	}
-	return true
-}
-
 // reloadFile mirrors discovery's scope for save and watcher notifications.
 // Dropping the old sites first also handles deleted and malformed files.
 func (w *workspace) reloadFile(path string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if !inWorkspace(w.rootPath, path) {
+	if !evidence.InScope(w.rootPath, path) {
 		return
 	}
 	path = filepath.Clean(path)

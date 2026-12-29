@@ -1,7 +1,7 @@
-@source-hash: "sha256:18b418b43f3526b3e546829c4c741b44fd6eff03a4bcdc6466a20af6847732a5"
-@contract-hash: "sha256:a6c1777176310a22b3e5c65d938d0ed5fefdd87e1f4e96ed4ed87e5d2a539c13"
+@source-hash: "sha256:8de18c1b692bbcdef073184630c6fa622e10924827f11e1882e3fe1506e2edf7"
+@contract-hash: "sha256:189f86ca586bb30052700cb2876d5cfa9ad996919e2a773e093449b837163451"
 @verification-hash: "sha256:980f9afe8041d3839ae5db14c93dbb93a3480e4c2315fafe5dc32f0fd6783bbd"
-@reconciliation: "initial review: Verified workspace findings against unsaved changes, external references, malformed buffers and duplicate providers"
+@reconciliation: "updated contract: Uses the shared scope check. Diagnostics tests pass unchanged."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -21,6 +21,7 @@ Feature: Workspace diagnostics for open contracts
     - graph.Build
     - lint.NewBrokenLink
     - lint.DuplicateProvides
+    - evidence.InScope
 
   Invariants:
     - Open sidecars MUST shadow saved versions even when the buffer is malformed
