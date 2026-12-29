@@ -1,6 +1,6 @@
-@source-hash: "sha256:0b0fce4c390b6a9ad596faec1c662179ab7f3afabb41f339942a125a1ac98b09"
+@source-hash: "sha256:f8218dccc973de3850a6ed4e50ea5c8b51a026773e2fd43fc811b1290254e5f6"
 @contract-hash: "sha256:8c2a6705f5a45a1c3c2509517fc82add67116a5ccf0cdc3ec0db2bd7c165a4ba"
-@reconciliation: "initial review: Checked live consumer lookup and full provider declaration ranges in the handler"
+@reconciliation: "unchanged contract: Only the comment on reverse navigation changed. Definition still resolves consumer handles to provider entries."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28

@@ -1,12 +1,13 @@
-@source-hash: "sha256:5d614f0bfc6136cafb5cbea7a5c31c1a3cd6bb133881030104efacd3d05aad11"
-@contract-hash: "sha256:78de95f8158fdd41c0d37d81742f493b301be6763cb07e30f3039fdc995a0860"
-@verification-hash: "sha256:fda8b0194c96ba4b7d7c9dd718df11ed0898fa287d748938c1be10be495bd73f"
-@reconciliation: "initial review: Checked live buffer events and tested diagnostic coordinate conversion"
+@source-hash: "sha256:309a4886eab51cb6540471c96fc232bd8619fc2f94c2c75bc8ad27e819835a50"
+@contract-hash: "sha256:0cb54caf55a9213d2be8db257eee20ec292de15ee6bb758e08523811d9a7a955"
+@verification-hash: "sha256:9d4a96008cfda184bf38d8f8fc9a6759ebb5ec7d613f21fb0b5b547fd4ce20f3"
+@reconciliation: "updated contract: Checked references in the VS Code host and watched-file refresh and Unicode position conversion in LSP tests."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
 @reviewed: 2026-12-28
 @test: "server_test.go"
+@test: "workspace_test.go"
 @allow-many-consumes: "The protocol handler connects the workspace, navigation requests and single-file diagnostics."
 
 Feature: Trellis language server
@@ -24,13 +25,15 @@ Feature: Trellis language server
     - lsp.workspace.reloadFile
     - lsp.Server.hover
     - lsp.Server.definition
+    - lsp.Server.references
 
   Invariants:
-    - Initialization MUST advertise full synchronization, hover and definition
+    - Initialization MUST advertise full synchronization, hover, definition and references
     - The server MUST lint the tracked text on open, full changes and save
-    - A save MUST refresh the disk index for the saved file
+    - Saves and watched file events MUST refresh the disk index without replacing unsaved buffers
     - Closing a document MUST drop its buffer and publish an empty diagnostic list
     - Conversion MUST preserve severity, code and message and map one-based positions to zero-based positions without underflow
+    - Published diagnostic columns MUST count UTF-16 code units in the tracked text
 
   OutOfScope:
     - Workspace policy checks and fingerprint reconciliation

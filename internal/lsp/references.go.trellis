@@ -1,0 +1,36 @@
+@source-hash: "sha256:f7bdc7fe768672b13a0cfa32f1b74a1620d1f70845ea58ad483b952de26872ea"
+@contract-hash: "sha256:0e09c8eeb06271a4b493531f7424f3e7bf7884838d51299d913981e822af217d"
+@verification-hash: "sha256:2c0f58d9f69330daaf5fa76722019d1a7f4003d3802266eba4060ac0595b225b"
+@reconciliation: "initial review: Verified exact matches, open buffer precedence, declaration filtering and handle ranges with TestReferences"
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "references_test.go"
+
+Feature: Find contract references
+  "Shows where a provided or consumed handle is used across the workspace."
+
+  Provides:
+    - lsp.Server.references @source("symbol:references")
+
+  Consumes:
+    - lsp.resolveHandleAt
+    - lsp.pathToURI
+    - parser.Parse
+
+  Invariants:
+    - A reference MUST match the exact handle under the cursor in an open buffer
+    - Open buffers MUST supersede their saved sites
+    - Results MUST cover only handle tokens, ordered by file and source position
+    - Providers MUST appear only when the client requests declarations
+
+  Scenario (happy-path): Find downstream consumers
+    Given a provider and two consumers including one unsaved edit
+    When a user asks for references without declarations
+    Then both consumption sites appear without the provider
+
+  Scenario (negative): Unrelated text
+    Given an open sidecar with a handle name appearing in prose
+    When a user requests references from that prose
+    Then the response MUST contain no locations

@@ -1,18 +1,12 @@
 // Package lsp implements a Language Server Protocol server for .trellis
 // sidecar files.
 //
-// v1 scope is intentionally narrow: lifecycle plus diagnostics. Each
-// time a document is opened, changed, or saved, the server runs the
-// per-file lint rule set and pushes the resulting diagnostics to the
-// client. Hover, jump-to-definition, and code actions arrive in
-// subsequent slices once the diagnostic loop has been validated.
-//
-// This package does no JSON-RPC framing or transport — that's glsp's
-// job. The only dependency-aware code lives here in `handle*` methods
-// that translate between LSP wire types and our internal lint types.
+// Diagnostics use open buffers. Hover and navigation resolve providers
+// against saved sidecars, refreshed by save and filesystem notifications.
 package lsp
 
 import (
+	"bytes"
 	"net/url"
 	"strings"
 	"sync"
@@ -35,7 +29,7 @@ const ServerName = "trellis-lsp"
 //     resolver for hover/definition (so unsaved edits are reflected).
 //   - workspace: an on-disk index of every .trellis file under the root,
 //     used for cross-file resolution. Built at initialize, refreshed on
-//     save. We deliberately do not refresh per-keystroke: handle
+//     save and watched-file events. We deliberately do not refresh per-keystroke: handle
 //     visibility lags by one save, which is a reasonable cost for not
 //     re-walking the whole tree on every edit.
 //
@@ -61,17 +55,19 @@ func New() *Server {
 // `exit`. Returns any transport-level error encountered.
 func (s *Server) Run() error {
 	handler := &protocol.Handler{
-		Initialize:            s.initialize,
-		Initialized:           s.initialized,
-		Shutdown:              s.shutdown,
-		Exit:                  s.exit,
-		TextDocumentDidOpen:   s.didOpen,
-		TextDocumentDidChange: s.didChange,
-		TextDocumentDidSave:   s.didSave,
-		TextDocumentDidClose:  s.didClose,
-		TextDocumentHover:     s.hover,
-		TextDocumentDefinition: s.definition,
-		SetTrace:              s.setTrace,
+		Initialize:                     s.initialize,
+		Initialized:                    s.initialized,
+		Shutdown:                       s.shutdown,
+		Exit:                           s.exit,
+		TextDocumentDidOpen:            s.didOpen,
+		TextDocumentDidChange:          s.didChange,
+		TextDocumentDidSave:            s.didSave,
+		TextDocumentDidClose:           s.didClose,
+		TextDocumentHover:              s.hover,
+		TextDocumentDefinition:         s.definition,
+		TextDocumentReferences:         s.references,
+		WorkspaceDidChangeWatchedFiles: s.didChangeWatchedFiles,
+		SetTrace:                       s.setTrace,
 	}
 	srv := server.NewServer(handler, ServerName, false)
 	return srv.RunStdio()
@@ -91,6 +87,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 		},
 		HoverProvider:      true,
 		DefinitionProvider: true,
+		ReferencesProvider: true,
 	}
 	// Index the workspace synchronously. Trellis workspaces are small
 	// (.trellis files are sidecars, one per source file) so this is fast
@@ -100,7 +97,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	if root := rootPathFromInitialize(params); root != "" {
 		_ = s.workspace.load(root)
 	}
-	version := "0.1.0"
+	version := "0.2.0"
 	return protocol.InitializeResult{
 		Capabilities: caps,
 		ServerInfo: &protocol.InitializeResultServerInfo{
@@ -163,6 +160,23 @@ func (s *Server) didSave(ctx *glsp.Context, params *protocol.DidSaveTextDocument
 	return nil
 }
 
+// Refresh the final disk state once per path, including delete/recreate
+// bursts from atomic saves. Never replace the editor's open buffers.
+func (s *Server) didChangeWatchedFiles(_ *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
+	seen := make(map[string]bool)
+	for _, change := range params.Changes {
+		u, err := url.Parse(string(change.URI))
+		if err != nil || u.Scheme != "file" || u.Host != "" {
+			continue
+		}
+		if !seen[u.Path] {
+			seen[u.Path] = true
+			s.workspace.reloadFile(u.Path)
+		}
+	}
+	return nil
+}
+
 func (s *Server) didClose(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 	s.mu.Lock()
 	delete(s.open, params.TextDocument.URI)
@@ -194,6 +208,17 @@ func (s *Server) publish(ctx *glsp.Context, uri protocol.DocumentUri) {
 	path := uriToPath(string(uri))
 	lintDiags := lint.LintSingleFile(path, src)
 	lspDiags := ConvertDiagnostics(lintDiags)
+	if len(lspDiags) > 0 {
+		lines := bytes.Split(src, []byte{'\n'})
+		for i := range lspDiags {
+			r := &lspDiags[i].Range
+			for _, p := range []*protocol.Position{&r.Start, &r.End} {
+				if uint(p.Line) < uint(len(lines)) {
+					p.Character = characterColumn(lines[p.Line], uint(p.Character))
+				}
+			}
+		}
+	}
 	ctx.Notify(protocol.ServerTextDocumentPublishDiagnostics, protocol.PublishDiagnosticsParams{
 		URI:         uri,
 		Diagnostics: lspDiags,

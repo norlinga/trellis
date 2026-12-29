@@ -10,8 +10,7 @@ import (
 // A "definition" of a Consumes handle is the matching Provides entry in
 // another sidecar — the contract the consumer is depending on. Cursor on a
 // Provides handle returns nothing: by convention LSP "definition" is
-// asymmetric (use "references" / "implementations" for the other direction;
-// neither is implemented yet).
+// asymmetric. Use Find References for the other direction.
 //
 // Multiple results are returned when more than one sidecar provides the
 // handle. The duplicate-provides linter rule already errors on this; the

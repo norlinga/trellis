@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -260,5 +261,73 @@ func TestRootPathFromInitialize_Precedence(t *testing.T) {
 				t.Errorf("rootPathFromInitialize: got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestWatchedSidecars(t *testing.T) {
+	root := t.TempDir()
+	s := New()
+	if err := s.workspace.load(root); err != nil {
+		t.Fatal(err)
+	}
+	write := func(path, src string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	notify := func(path string, kind protocol.UInteger) {
+		t.Helper()
+		params := &protocol.DidChangeWatchedFilesParams{Changes: []protocol.FileEvent{
+			{URI: pathToURI(path), Type: kind},
+		}}
+		if err := s.didChangeWatchedFiles(nil, params); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{
+		filepath.Join(root, "unrelated.go"),
+		filepath.Join(root, "nested", ".cache", "hidden.trellis"),
+		filepath.Join(t.TempDir(), "outside.trellis"),
+	} {
+		write(path, fixtureSrc)
+		notify(path, protocol.FileChangeTypeCreated)
+		if s.workspace.sidecar(path) != nil {
+			t.Fatalf("indexed excluded path %s", path)
+		}
+	}
+	path := filepath.Join(root, "new provider.go.trellis")
+	write(path, fixtureSrc)
+	notify(path, protocol.FileChangeTypeCreated)
+	if len(s.workspace.providersOf(graph.Handle{Kind: graph.PathHandle, Path: "Sample.create"})) != 1 {
+		t.Fatal("missing new provider")
+	}
+	s.track(pathToURI(path), []byte("unsaved"))
+	write(path, strings.ReplaceAll(fixtureSrc, "Sample.create", "Sample.update"))
+	notify(path, protocol.FileChangeTypeChanged)
+	if len(s.workspace.providersOf(graph.Handle{Kind: graph.PathHandle, Path: "Sample.create"})) != 0 || len(s.workspace.providersOf(graph.Handle{Kind: graph.PathHandle, Path: "Sample.update"})) != 1 {
+		t.Fatal("provider replacement failed")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	notify(path, protocol.FileChangeTypeDeleted)
+	if s.workspace.sidecar(path) != nil || len(s.workspace.providersOf(graph.Handle{Kind: graph.PathHandle, Path: "Sample.update"})) != 0 {
+		t.Fatal("deleted provider retained")
+	}
+	if string(s.open[pathToURI(path)]) != "unsaved" {
+		t.Fatal("watcher overwrote open buffer")
+	}
+}
+
+func TestUTF16Columns(t *testing.T) {
+	line := []byte("aé🌲x")
+	for units, offset := range map[uint32]uint{0: 0, 1: 1, 2: 3, 4: 7, 5: 8} {
+		if byteColumn(line, units) != offset || characterColumn(line, offset) != units {
+			t.Errorf("UTF-16 column %d should map to byte %d", units, offset)
+		}
 	}
 }

@@ -1,12 +1,15 @@
 package lsp
 
 import (
+	"bytes"
 	"errors"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -40,7 +43,7 @@ type HandleSite struct {
 
 // workspace is the LSP's view of every .trellis file under a single root.
 //
-// Built at initialize, refreshed on save. Cross-file resolution (hover,
+// Built at initialize, refreshed on saves and watched-file events. Cross-file resolution (hover,
 // definition) reads from this snapshot, but the cursor's own file is always
 // re-parsed from the editor's in-memory text — so unsaved edits in the active
 // document don't desync the position lookup.
@@ -86,10 +89,24 @@ func (w *workspace) load(rootPath string) error {
 	return nil
 }
 
-// reloadFile re-indexes a single file in place. Use after a save event.
+// reloadFile mirrors discovery's scope for save and watcher notifications.
+// Dropping the old sites first also handles deleted and malformed files.
 func (w *workspace) reloadFile(path string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if w.rootPath == "" || !strings.HasSuffix(path, ".trellis") {
+		return
+	}
+	path = filepath.Clean(path)
+	rel, err := filepath.Rel(w.rootPath, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return
+	}
+	for _, dir := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
+		if dir != "." && strings.HasPrefix(dir, ".") {
+			return
+		}
+	}
 	w.dropFileLocked(path)
 	_ = w.indexFileLocked(path)
 }
@@ -203,8 +220,8 @@ func walkHandleSites(root *sitter.Node, src []byte, path string) []HandleSite {
 				Path:        path,
 				Handle:      h,
 				Kind:        kind,
-				EntryRange:  lspRangeFromNode(entry),
-				HandleRange: lspRangeFromNode(handleNode),
+				EntryRange:  lspRangeFromNode(entry, src),
+				HandleRange: lspRangeFromNode(handleNode, src),
 			})
 		}
 	}
@@ -224,7 +241,11 @@ func resolveHandleAt(path string, src []byte, pos protocol.Position) *HandleSite
 	}
 	defer tree.Close()
 	root := tree.RootNode()
-	point := sitter.Point{Row: uint(pos.Line), Column: uint(pos.Character)}
+	lines := bytes.Split(src, []byte{'\n'})
+	if uint(pos.Line) >= uint(len(lines)) {
+		return nil
+	}
+	point := sitter.Point{Row: uint(pos.Line), Column: byteColumn(lines[pos.Line], pos.Character)}
 	desc := root.NamedDescendantForPointRange(point, point)
 	if desc == nil {
 		return nil
@@ -257,8 +278,8 @@ func resolveHandleAt(path string, src []byte, pos protocol.Position) *HandleSite
 		Path:        path,
 		Handle:      h,
 		Kind:        kind,
-		EntryRange:  lspRangeFromNode(entry),
-		HandleRange: lspRangeFromNode(handleNode),
+		EntryRange:  lspRangeFromNode(entry, src),
+		HandleRange: lspRangeFromNode(handleNode, src),
 	}
 }
 
@@ -280,15 +301,35 @@ func ascendTo(n *sitter.Node, kinds ...string) *sitter.Node {
 // LSP ↔ tree-sitter coordinate conversion
 // ---------------------------------------------------------------------
 
-// lspRangeFromNode produces a 0-indexed protocol.Range from a tree-sitter
-// node. Both systems are 0-indexed for line and column, so this is a
-// straight type cast.
-func lspRangeFromNode(n *sitter.Node) protocol.Range {
-	s, e := n.StartPosition(), n.EndPosition()
-	return protocol.Range{
-		Start: protocol.Position{Line: uint32(s.Row), Character: uint32(s.Column)},
-		End:   protocol.Position{Line: uint32(e.Row), Character: uint32(e.Column)},
+// Tree-sitter columns count bytes. The default LSP encoding counts UTF-16 units.
+func byteColumn(line []byte, units uint32) uint {
+	var col uint
+	for len(line) > 0 && units > 0 {
+		r, size := utf8.DecodeRune(line)
+		width := uint32(utf16.RuneLen(r))
+		if units < width {
+			break
+		}
+		units -= width
+		col += uint(size)
+		line = line[size:]
 	}
+	return col
+}
+
+func characterColumn(line []byte, col uint) uint32 {
+	var units uint32
+	for _, r := range string(line[:min(col, uint(len(line)))]) {
+		units += uint32(utf16.RuneLen(r))
+	}
+	return units
+}
+
+func lspRangeFromNode(n *sitter.Node, src []byte) protocol.Range {
+	position := func(p sitter.Point, offset uint) protocol.Position {
+		return protocol.Position{Line: uint32(p.Row), Character: characterColumn(src[offset-p.Column:offset], p.Column)}
+	}
+	return protocol.Range{Start: position(n.StartPosition(), n.StartByte()), End: position(n.EndPosition(), n.EndByte())}
 }
 
 // pathToURI converts an absolute filesystem path to a `file://` URI. Used
