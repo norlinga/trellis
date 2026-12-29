@@ -3,6 +3,7 @@
 Use this file to resume work alongside the [editor guide](../editors/vscode/README.md)
 and the [longer-term product exploration](agent-services.md). Versions describe
 local tooling. The sidecar format has its own version.
+See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 
 | Stage | Scope |
 |---|---|
