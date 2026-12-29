@@ -1,7 +1,7 @@
 @source-hash: "sha256:d817f5c857039d6ebe252e5b7e79ffc82e37bc8013f97f97847db5e2722b8e02"
 @contract-hash: "sha256:6e839d7f213ecc713859c6880f14f8bc8e402eafa6e922e7550704b4fef209bb"
-@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
-@reconciliation: "initial review: Checked breadth-first traversal from provider to consumers and cycle handling"
+@verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
+@reconciliation: "unchanged contract: The shared test file gained a repeated block case. Existing graph tests still pass."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09

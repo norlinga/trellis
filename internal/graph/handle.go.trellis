@@ -1,7 +1,7 @@
 @source-hash: "sha256:8fb750afa213244cc015021e3bc53dd9f6ede03fb737ed0aef2ee3335741670f"
 @contract-hash: "sha256:f78b407a45ad5cb27e44644dbfe3cd6463ec2fd6777baf1619bda514c164f131"
-@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
-@reconciliation: "initial review: Checked exact identifier validation and typed handle rendering"
+@verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
+@reconciliation: "unchanged contract: The shared test file gained a repeated block case. Existing graph tests still pass."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09

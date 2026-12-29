@@ -41,9 +41,9 @@ func Extract(tree *sitter.Tree, src []byte, path string) (*Sidecar, error) {
 		child := feature.NamedChild(i)
 		switch child.Kind() {
 		case "provides_block":
-			sc.Provides = extractHandleEntries(child, src)
+			sc.Provides = append(sc.Provides, extractHandleEntries(child, src)...)
 		case "consumes_block":
-			sc.Consumes = extractHandleEntries(child, src)
+			sc.Consumes = append(sc.Consumes, extractHandleEntries(child, src)...)
 		}
 	}
 	return sc, nil

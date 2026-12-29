@@ -236,3 +236,22 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestExtractKeepsRepeatedBlocks(t *testing.T) {
+	src := []byte("Feature: A\n  \"A\"\n  Provides:\n    - A.run\n  Consumes:\n    - B.one\n  Provides:\n    - A.two\n  Consumes:\n    - B.two\n")
+	tree, err := parser.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Close()
+	if tree.RootNode().HasError() {
+		t.Fatal("the grammar accepts repeated blocks")
+	}
+	sc, err := graph.Extract(tree, src, "a.trellis")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sc.Provides) != 2 || len(sc.Consumes) != 2 {
+		t.Fatalf("dropped a block: %+v %+v", sc.Provides, sc.Consumes)
+	}
+}

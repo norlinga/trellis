@@ -1,7 +1,7 @@
 @source-hash: "sha256:c5c5aab95c68ceaf56bb709efb9d31753bbaaddc5d8455dbbdbb890fa87b7a96"
 @contract-hash: "sha256:da8ec147e17081a0d4fcc384b60b7e209ec109aad35a385f2de65af32d2ac847"
-@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
-@reconciliation: "initial review: Checked path pairing and separation of anchors from handle identity"
+@verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
+@reconciliation: "unchanged contract: The shared test file gained a repeated block case. Existing graph tests still pass."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09

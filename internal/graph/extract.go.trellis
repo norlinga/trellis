@@ -1,7 +1,7 @@
-@source-hash: "sha256:ab27d4f1e4dbfbef406be8701112e02e5c1a4b62827c41e532474b9c966a1ceb"
-@contract-hash: "sha256:7b5c0995df2cc265f5b7c95bead928b4d9d0255dbd00e1cba326906f5aedcba3"
-@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
-@reconciliation: "initial review: Checked feature fields, handles and source anchors against the projection tests"
+@source-hash: "sha256:418bdb39ae64278c422598e5c6fb484aa6031e3f3258dd4a32e3a6b577d88997"
+@contract-hash: "sha256:f7f99aa1c3812187a6b0eaaf1770d4f2d8d7614673c649e4885dc7db4aed6b08"
+@verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
+@reconciliation: "updated contract: TestExtractKeepsRepeatedBlocks shows that repeated blocks are joined instead of replaced."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
@@ -27,7 +27,7 @@ Feature: AST Projection
 
   Invariants:
     - Extract MUST NOT be called on a tree where HasError() is true — the parser is the source of truth for shape
-    - Extract MUST retain paths, feature name, summary and both handle lists
+    - Extract MUST retain paths, feature name, summary and both handle lists, joining repeated blocks in source order
     - Source anchors MUST be extracted into Entry.SourceAnchor without modifying Entry.Handle
     - Description text MUST be preserved verbatim (whitespace-trimmed) and never interpreted
     - Extract SHOULD silently skip AST nodes it does not recognize, on the principle that the grammar may extend without breaking the extractor

@@ -1,7 +1,7 @@
 @source-hash: "sha256:28133707f39824a5a5b94a430678e46a4e2e284424cf7a10e688a1e6a28e6087"
 @contract-hash: "sha256:1f6f2e3dc7635afe162d460a4d15b2219fc86a9c7d8984b7a92b2213a7b1e9fa"
-@verification-hash: "sha256:7a2e2cb7dd4f8774064ac61b594d5006c38cc360d7f419909109cf06d0998427"
-@reconciliation: "initial review: Checked discovery, deduplication and partial results for parse failures"
+@verification-hash: "sha256:42299e6f5a8000e581e83186a1a1a2afb30ffdafc8d5afe1d1d6e7f4ef734398"
+@reconciliation: "unchanged contract: The shared test file gained a repeated block case. Existing graph tests still pass."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-09
