@@ -35,6 +35,23 @@ exclude app/generated/**
   the root coverage file and `.trellis-policy` files. Use explicit includes
   to keep the scope consistent across environments.
 
+### Leave out samples and fixtures
+
+Add an `ignore` line for contracts that are not part of the project, such as
+test fixtures.
+
+```text
+ignore testdata/**
+```
+
+Coverage leaves these files out, even if an include matches them. The MCP tools
+`trellis_check` and `trellis_workspace` also leave their findings out of answers
+about the whole project, and count them as `ignored`. The contracts stay in the
+dependency graph. `trellis lint` and the editor still report on them. To check
+them with `trellis_check`, name the file, or a folder that
+holds only ignored contracts, as the scope. An unreadable folder or contract still makes the result `incomplete`. Versions
+before 0.11.1 do not know this line and report an invalid file.
+
 Choose a directory that also contains the tests referenced by sidecars.
 The tests can be outside the include globs.
 

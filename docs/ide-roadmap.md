@@ -16,7 +16,7 @@ See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 | 0.8 | Shipped `trellis_search` |
 | 0.9 | Shipped `trellis_impact` |
 | 0.10 | Shipped `trellis_review` for Git changes, contract changes and review state |
-| 0.11 | Shipped `trellis_check` and `trellis_workspace` |
+| 0.11 | Shipped `trellis_check` and `trellis_workspace`. 0.11.1 adds `ignore` lines for fixtures and corrects linked paths in the CLI |
 | 0.12 | Proposed `trellis_plan` experiment. It needs its own design first |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence

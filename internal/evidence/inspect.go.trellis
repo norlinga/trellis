@@ -1,7 +1,7 @@
-@source-hash: "sha256:123a8c20b6d81b904cc5ba34777302b3259d90c501f7639b059e70f69ad2426b"
-@contract-hash: "sha256:1a8a22646c9ecb9614db637ea732d29acd089e3cd01d0fcf091ef5ca5f720245"
-@verification-hash: "sha256:f29ed693e04c0d1a7d9caafbb17f8df3c45fbbec7ce5b4aba8fa6353a715d89f"
-@reconciliation: "initial review: First review. Checked with random workspaces, links and unreadable files"
+@source-hash: "sha256:56f33667c72ac299bd7a5cce529b700a722d5077ab53e388bb392ff3974828d7"
+@contract-hash: "sha256:c8a956e7c681bb1578db00707910ebba29e12f5cea65091d37493aca18dfea09"
+@verification-hash: "sha256:0f64dab025f40ced109adb59b605db9e0f0ebb880ed098c00321691a0f781652"
+@reconciliation: "updated contract: Added ignore lines for fixtures. States and counts match a separate model on random workspaces"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -14,7 +14,7 @@ Feature: Workspace inspection
   "Gathers every finding from one reading, so that the editor and the tools report the same facts."
 
   Provides:
-    - evidence.Workspace.Inspect @source("symbol:Inspect")
+    - evidence.Workspace.Inspect @source("symbol:Inspect") gathers lint, dependency, policy, coverage and review findings
 
   Consumes:
     - evidence.Workspace.snapshot
@@ -30,12 +30,16 @@ Feature: Workspace inspection
     - lint.ParsePolicy
     - lint.MergePolicies
     - coverage.Scope.DiscoverIn
+    - coverage.Scope.Ignores
+    - coverage.Scope.Includes
+    - coverage.Load
 
   Invariants:
     - What exists outside the root MUST NOT change the result
     - A coverage scope MUST restrict review findings to its sources
     - An invalid or unreadable coverage scope MUST be distinct from a missing one
     - Findings MUST NOT contain absolute paths
+    - Units that the project ignores MUST be marked, and their findings MUST stay in the result for the editor
 
   Scenario (happy-path): Stale review
     Given a source that changed after its review

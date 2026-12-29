@@ -16,6 +16,22 @@ const File = ".trellis-coverage"
 
 type Scope struct {
 	Include, Exclude []string
+	Ignore           []string // left out of coverage and of checks on the whole project
+}
+
+// Load reads the project scope from a file system that may hold none.
+func Load(files fs.FS) (Scope, error) {
+	var s Scope
+	err := s.load(files, File)
+	return s, err
+}
+
+// Ignores reports whether the project leaves a source and its contract out.
+func (s Scope) Ignores(source string) bool { return matchesCoverage(s.Ignore, source) }
+
+// Includes applies the include and exclude lines only.
+func (s Scope) Includes(source string) bool {
+	return (len(s.Include) == 0 || matchesCoverage(s.Include, source)) && !matchesCoverage(s.Exclude, source)
 }
 
 func (s *Scope) load(files fs.FS, name string) error {
@@ -39,11 +55,13 @@ func (s *Scope) load(files fs.FS, name string) error {
 			s.Include = append(s.Include, pattern)
 		case "exclude":
 			s.Exclude = append(s.Exclude, pattern)
+		case "ignore":
+			s.Ignore = append(s.Ignore, pattern)
 		default:
-			return fmt.Errorf("%s:%d: expected include or exclude followed by a glob", name, i+1)
+			return fmt.Errorf("%s:%d: expected include, exclude or ignore followed by a glob", name, i+1)
 		}
 	}
-	for _, patterns := range [][]string{s.Include, s.Exclude} {
+	for _, patterns := range [][]string{s.Include, s.Exclude, s.Ignore} {
 		for _, pattern := range patterns {
 			if !fs.ValidPath(pattern) || pattern == "." || !doublestar.ValidatePattern(pattern) {
 				return fmt.Errorf("invalid root-relative coverage glob %q", pattern)
@@ -96,7 +114,7 @@ func (s Scope) discover(files fs.FS, root string) (map[string]Pair, error) {
 		}
 		source, sidecar := strings.CutSuffix(name, ".trellis")
 		if source == File || strings.HasSuffix(source, ".trellis-policy") ||
-			(len(s.Include) > 0 && !matchesCoverage(s.Include, source)) || matchesCoverage(s.Exclude, source) {
+			!s.Includes(source) || s.Ignores(source) {
 			return nil
 		}
 		pair := pairs[source]

@@ -4,3 +4,5 @@ include internal/**/*.go
 exclude **/*_test.go
 include editors/neovim/**/*.lua
 include editors/vscode/src/**/*.ts
+# Samples for the parser and lint tests.
+ignore testdata/**

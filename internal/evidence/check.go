@@ -42,6 +42,7 @@ type CheckResult struct {
 	Reviews         int          `json:"reviews_required"`
 	Tests           string       `json:"tests" jsonschema:"always not_run, Trellis does not run tests"`
 	Contracts       int          `json:"contracts" jsonschema:"readable contracts in scope"`
+	Ignored         int          `json:"ignored" jsonschema:"contracts in scope that the project ignores in .trellis-coverage. To check them, name the file or a folder that holds only ignored contracts"`
 	Checks          []CheckState `json:"checks"`
 	Findings        []Finding    `json:"findings" jsonschema:"errors first, then required reviews, warnings and info"`
 	FindingsOmitted int          `json:"findings_omitted"`
@@ -75,12 +76,24 @@ func (w *Workspace) Check(scope string, checks []string) (*CheckResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	inScope := func(contract string) bool { return selects(selected, alias, map[string]bool{}, contract) }
+	// A caller that names an ignored file or folder wants to see it.
+	matches := func(contract string) bool { return selects(selected, alias, map[string]bool{}, contract) }
+	whole := scope == "" || !in.named(selected[0], alias[selected[0]], matches)
+	inScope := func(contract string) bool { return matches(contract) && !(whole && in.ignores(contract)) }
 	r := &CheckResult{Tests: "not_run", Findings: []Finding{}, Graph: in.Graph}
 	covered := false
 	for _, u := range in.Units {
 		if inScope(u.Contract) {
 			r.Contracts++
+		} else if matches(u.Contract) {
+			r.Ignored++
+			covered = true
+		}
+	}
+	for _, contract := range in.Invalid {
+		if matches(contract) && !inScope(contract) {
+			r.Ignored++
+			covered = true
 		}
 	}
 	for source := range in.Pairs {
@@ -131,6 +144,35 @@ func urgent(findings []Finding) {
 	})
 }
 
+// named reports whether a scope asks for ignored files. Either a pattern
+// matches the scope itself, or the project ignores every contract in it.
+func (in *Inspection) named(scope, real string, matches func(contract string) bool) bool {
+	if scope == "." || real == "." {
+		return false
+	}
+	if in.ignores(scope) || (real != "" && in.ignores(real)) {
+		return true
+	}
+	found := false
+	contracts := slices.Clone(in.Invalid)
+	for _, u := range in.Units {
+		contracts = append(contracts, u.Contract)
+	}
+	for _, contract := range contracts {
+		if matches(contract) {
+			if !in.ignores(contract) {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
+}
+
+func (in *Inspection) ignores(contract string) bool {
+	return in.Scope.Ignores(strings.TrimSuffix(contract, ".trellis"))
+}
+
 func count(findings []Finding) (errors, warnings, reviews int) {
 	for _, f := range findings {
 		switch f.Severity {
@@ -163,6 +205,8 @@ func (in *Inspection) states(checks []string, findings []Finding, inScope func(c
 		}
 	}
 	broken := slices.ContainsFunc(in.Invalid, inScope)
+	// An ignored contract cannot make the graph of the project incomplete.
+	unknownEdges := broken || slices.ContainsFunc(in.Invalid, func(contract string) bool { return !in.ignores(contract) })
 	orphans := map[string]bool{}
 	if slices.Contains(checks, CheckLint) {
 		for _, f := range findings {
@@ -212,7 +256,7 @@ func (in *Inspection) states(checks []string, findings []Finding, inScope func(c
 			c.State, c.Detail = incomplete, join(c.Detail, "some contracts or folders cannot be read, see graph.skipped")
 		case name == CheckPolicy && !in.HasPolicy:
 			c.State, c.Detail = notConfigured, "the project has no .trellis-policy file"
-		case graphWide && len(in.Invalid) > 0, name == CheckReview && broken:
+		case graphWide && unknownEdges, name == CheckReview && broken:
 			c.State, c.Detail = incomplete, join(c.Detail, "some contracts have invalid syntax, see graph.skipped")
 		case c.Warnings+c.Reviews > 0:
 			c.State = attention
@@ -252,6 +296,7 @@ type ReviewBacklog struct {
 
 type Overview struct {
 	Contracts        int            `json:"contracts"`
+	Ignored          int            `json:"ignored" jsonschema:"contracts that the project ignores in .trellis-coverage. The graph still includes the readable ones"`
 	Dependencies     int            `json:"dependencies" jsonschema:"resolved dependency links"`
 	Unresolved       int            `json:"unresolved_dependencies" jsonschema:"uses of handles that have no provider, without known external packages"`
 	Owners           []Tally        `json:"owners" jsonschema:"largest first"`
@@ -273,9 +318,14 @@ func (w *Workspace) Overview() (*Overview, error) {
 	if err != nil {
 		return nil, err
 	}
-	o := &Overview{Contracts: len(in.Units), Dependencies: in.Edges, Tests: "not_run", Attention: []Finding{}, Graph: in.Graph}
+	o := &Overview{Dependencies: in.Edges, Tests: "not_run", Attention: []Finding{}, Graph: in.Graph}
 	owners, stability := map[string]int{}, map[string]int{}
 	for _, u := range in.Units {
+		if u.Ignored {
+			o.Ignored++
+			continue
+		}
+		o.Contracts++
 		owners[u.Owner]++
 		stability[u.Stability]++
 		switch {
@@ -289,6 +339,11 @@ func (w *Workspace) Overview() (*Overview, error) {
 			o.Reviews.Unavailable++
 		default:
 			o.Reviews.Changed++
+		}
+	}
+	for _, contract := range in.Invalid {
+		if in.ignores(contract) {
+			o.Ignored++
 		}
 	}
 	o.Owners, o.OwnersOmitted = tally(owners)
@@ -309,13 +364,17 @@ func (w *Workspace) Overview() (*Overview, error) {
 			}
 		}
 	}
+	inScope := func(contract string) bool { return !in.ignores(contract) }
+	var findings []Finding
 	for _, f := range in.Findings {
-		if f.Code == "broken-link" {
-			o.Unresolved++
+		if f.Code == "policy-parse-failed" || f.Code == emptyScope || inScope(f.Path) {
+			findings = append(findings, f)
+			if f.Code == "broken-link" {
+				o.Unresolved++
+			}
 		}
 	}
-	var findings []Finding
-	o.Checks, findings = in.states(allChecks, in.Findings, func(string) bool { return true })
+	o.Checks, findings = in.states(allChecks, findings, inScope)
 	urgent(findings)
 	o.AttentionOmitted = max(0, len(findings)-maxAttention)
 	o.Attention = append(o.Attention, findings[:min(len(findings), maxAttention)]...)

@@ -38,6 +38,7 @@ type Unit struct {
 	Owner, Stability          string
 	Review                    SavedState
 	Tracked                   bool
+	Ignored                   bool // by the project, for checks on the whole workspace
 }
 
 // Inspection holds everything that the editor summary and the check tools
@@ -47,6 +48,7 @@ type Inspection struct {
 	Findings    []Finding
 	Pairs       map[string]coverage.Pair // nil if coverage has no scope or failed
 	CoverageErr error
+	Scope       coverage.Scope
 	HasPolicy   bool
 	Edges       int
 	Unreadable  []File   // contracts and folders whose content is unknown
@@ -125,7 +127,7 @@ func (w *Workspace) Inspect() (*Inspection, error) {
 		add(check, d.Severity.String(), d.Code, w.rel(d.Path), int(d.Range.Start.Line), message)
 	}
 
-	in.Pairs, in.CoverageErr = w.pairs()
+	in.Pairs, in.Scope, in.CoverageErr = w.pairs()
 	if in.Pairs != nil && !slices.ContainsFunc(slices.Collect(maps.Values(in.Pairs)), func(p coverage.Pair) bool { return p.Source }) {
 		add(CheckCoverage, "warning", emptyScope, coverage.File, 1, "No source matches the coverage scope")
 	}
@@ -144,8 +146,10 @@ func (w *Workspace) Inspect() (*Inspection, error) {
 		unit := Unit{
 			Contract: w.rel(path), Source: source.Path, Feature: u.sidecar.FeatureName, Owner: u.owner, Stability: u.stability,
 		}
+		unit.Ignored = in.Scope.Ignores(source.Path)
 		_, listed := in.Pairs[source.Path]
-		unit.Tracked = in.Pairs == nil || listed
+		// An ignored unit keeps its review, for the editor and for callers that name it.
+		unit.Tracked = in.Pairs == nil || listed || (unit.Ignored && in.Scope.Includes(source.Path))
 		if unit.Review, err = w.savedState(path, u.raw, source, w.tests(u)); err != nil {
 			unit.Review = SavedState{Status: unreadable, Detail: err.Error()}
 		}
@@ -169,25 +173,27 @@ func (w *Workspace) Inspect() (*Inspection, error) {
 var ErrScopeUnreadable = errors.New("cannot read " + coverage.File + ", expected a file or a relative link inside the workspace")
 
 // pairs returns nil without an error if the project declares no scope.
-func (w *Workspace) pairs() (map[string]coverage.Pair, error) {
+func (w *Workspace) pairs() (map[string]coverage.Pair, coverage.Scope, error) {
+	var scope coverage.Scope
 	root, err := os.OpenRoot(w.root)
 	if err != nil {
-		return nil, errors.New("cannot open the workspace root")
+		return nil, scope, errors.New("cannot open the workspace root")
 	}
 	defer root.Close()
 	if _, err := root.Lstat(coverage.File); os.IsNotExist(err) {
-		return nil, nil
+		return nil, scope, nil
 	}
 	info, err := root.Stat(coverage.File) // follows links inside the root only
 	switch {
 	case err != nil:
-		return nil, ErrScopeUnreadable
+		return nil, scope, ErrScopeUnreadable
 	case !info.Mode().IsRegular():
-		return nil, ErrScopeUnreadable
+		return nil, scope, ErrScopeUnreadable
 	}
 	pairs, err := coverage.Scope{}.DiscoverIn(root.FS())
 	if err != nil {
-		return nil, err // a partial list would look complete
+		return nil, scope, err // a partial list would look complete
 	}
-	return pairs, nil
+	scope, err = coverage.Load(root.FS())
+	return pairs, scope, err
 }

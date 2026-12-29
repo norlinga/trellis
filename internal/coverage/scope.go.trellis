@@ -1,7 +1,7 @@
-@source-hash: "sha256:9eb3f67ccbcc866ed79e3554542374057378fb66596d314b5a27b50aec88c6d2"
-@contract-hash: "sha256:daee6f9a8df119f5d8f463e9c309840eeb2da63f1121ad6057d08fe4e7c500b2"
+@source-hash: "sha256:a2979ee4fefae513e33af8abd680124419a897cb9c0408d18e63e7449443fec3"
+@contract-hash: "sha256:1d3318ff897c2f0d7075c5d1b999abc1bea8c85120f7ed856213df8ffdbd2623"
 @verification-hash: "sha256:9a9985d695355cc1b0a3fbd3c01ea767fb7823dcdd802eda63d6054488116163"
-@reconciliation: "updated contract: DiscoverIn reads any file system. Discover output and errors are the same"
+@reconciliation: "updated contract: Added ignore lines for fixtures. States and counts match a separate model on random workspaces"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -12,10 +12,14 @@ Feature: Coverage scope
   "Discovers source and sidecar pairs for CLI and editor reports."
 
   Provides:
-    - coverage.Scope.Discover @source("symbol:Discover")
-    - coverage.Scope.DiscoverIn @source("symbol:DiscoverIn")
+    - coverage.Scope.Discover @source("symbol:Discover") pairs sources with contracts under a folder
+    - coverage.Scope.DiscoverIn @source("symbol:DiscoverIn") pairs sources with contracts in any file system
+    - coverage.Load @source("symbol:Load") reads the project scope file
+    - coverage.Scope.Includes @source("symbol:Includes") tells if include and exclude lines select a source
+    - coverage.Scope.Ignores @source("symbol:Ignores") tells if the project leaves a source out
 
   Invariants:
+    - Ignored sources MUST be left out of coverage even if an include matches them
     - Both halves MUST match globs by source name and exclusions MUST win
     - Missing sources and missing contracts MUST remain visible
 

@@ -1,7 +1,7 @@
-@source-hash: "sha256:02a6d840c3ad68b09f60142c8da95376b7b6fe31931e17f534552058bcb7bdeb"
+@source-hash: "sha256:c3f46100d04aff2c3dfd8a03eaeddf2ba3ad5bd94577a2f590400762173c0851"
 @contract-hash: "sha256:b401276df5dad88d9caafac677f04f3366a14459f67cba49c6b9645e95e09673"
 @verification-hash: "sha256:5f60b57822d64d3bc587b247178010730c29ab2d2fec0520d831f80b752b01a5"
-@reconciliation: "updated contract: Added trellis_check and trellis_workspace. Checked with a real stdio client"
+@reconciliation: "unchanged contract: Only the version changed"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

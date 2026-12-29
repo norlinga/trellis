@@ -1,7 +1,7 @@
-@source-hash: "sha256:6f8d12d76fd9598df1e2933f1439f9355b94e23b8f0822fcdc2c6b98ca7b0f76"
-@contract-hash: "sha256:9dbd77f9b13a6c310000f2ee2a47dbefa36514485d5c737f5f7e306a1c1ffc5e"
-@verification-hash: "sha256:13b3cb6fc14e6628ff99ce04b9df73899286563a54b1a79f63e4af3f7ff0758f"
-@reconciliation: "initial review: First review. States and counts match a separate model on random workspaces"
+@source-hash: "sha256:ef3e5d46a7e0ee1d37ec02ee099d2323f457ba4fddb2e0dec1c0460dbe37aefb"
+@contract-hash: "sha256:73ca9e7a002694b55740300b44670a72eee92c858a8ba8bccf4766b251462c30"
+@verification-hash: "sha256:defbe1bd29fb3d316e26172227ab63b2559849b5fe0b96fcaa5a806f42bdab68"
+@reconciliation: "updated contract: Added ignore lines for fixtures. States and counts match a separate model on random workspaces"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -17,12 +17,14 @@ Feature: Consolidated checks
 
   Consumes:
     - evidence.Workspace.Inspect
+    - coverage.Scope.Ignores
 
   Invariants:
     - The status MUST be passed only if a requested check ran and no requested check failed, was incomplete or has findings to act on
     - A check without a project configuration MUST be reported as not configured and not as passed
-    - A contract with invalid syntax MUST make the graph checks incomplete for each scope
+    - A contract with invalid syntax MUST make the graph checks incomplete for each scope, unless the project ignores it and the scope does not name it
     - Contracts that the coverage scope leaves out MUST be counted in the detail of the review check
+    - Ignored contracts MUST be counted, MUST stay in the graph and MUST be checked as if they were not ignored when the caller names the file or a folder that holds only ignored contracts, except for coverage
     - A scope that matches nothing MUST fail instead of passing
     - Rules MUST use the graph of the whole workspace even if the scope is smaller
     - Every result MUST state that tests did not run

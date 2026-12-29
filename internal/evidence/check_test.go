@@ -230,3 +230,83 @@ func TestCheckNeverPassesUnseen(t *testing.T) {
 		t.Errorf("a linked policy inside the root: %s", got)
 	}
 }
+
+func TestCheckIgnoresFixtures(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.go", "a")
+	write(t, root, "a.go.trellis", sound)
+	reviewed(t, root, "a.go.trellis", "first")
+	write(t, root, "testdata/bad.go.trellis", "broken")
+	write(t, root, "testdata/old.go.trellis", consuming("Old", "Nothing.here"))
+	w := open(t, root)
+	check := func(scope string) *CheckResult {
+		t.Helper()
+		r, err := w.Check(scope, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	write(t, root, ".trellis-coverage", "include *.go\n")
+	if r := check(""); r.Status != "failed" || r.Ignored != 0 {
+		t.Fatalf("no ignore line: %+v", r)
+	}
+	write(t, root, ".trellis-coverage", "include *.go\nignore testdata/**\n")
+	if r := check(""); r.Status != "passed" || r.Contracts != 1 || r.Ignored != 2 || len(r.Findings) != 0 || r.Graph.Contracts != 2 {
+		t.Fatalf("ignored: %+v", r)
+	}
+	if r := check("a.go"); r.Status != "passed" || r.Ignored != 0 {
+		t.Fatalf("one unit: %+v", r)
+	}
+	for _, scope := range []string{"testdata", "testdata/bad.go"} {
+		if r := check(scope); r.Status != "failed" || r.Ignored != 0 {
+			t.Fatalf("named %s: %+v", scope, r)
+		}
+	}
+	o, err := w.Overview()
+	if err != nil || o.Contracts != 1 || o.Ignored != 2 || o.Unresolved != 0 || len(o.Attention) != 0 || len(o.Owners) != 1 {
+		t.Fatalf("overview: %+v %v", o, err)
+	}
+	// The sidebar shows everything, as lint does.
+	if in, err := w.Inspect(); err != nil || len(in.Units) != 2 || len(in.Invalid) != 1 {
+		t.Fatalf("%+v %v", in, err)
+	}
+	// An ignored provider is still a conflict for the project.
+	write(t, root, "testdata/copy.go.trellis", sound)
+	if r := check(""); r.Status != "failed" || r.Findings[0].Path != "a.go.trellis" {
+		t.Fatalf("duplicate: %+v", r)
+	}
+}
+
+func TestCheckNamedIgnoredFolder(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.go", "a")
+	write(t, root, "a.go.trellis", sound)
+	reviewed(t, root, "a.go.trellis", "first")
+	write(t, root, "fix/s.go", "s")
+	write(t, root, "fix/s.go.trellis", strings.Replace(sound, "Sound.run", "Fix.run", 1))
+	reviewed(t, root, "fix/s.go.trellis", "first")
+	write(t, root, "fix/s.go", "drifted")
+	write(t, root, "deep/bad/x.go.trellis", "broken")
+	if err := os.Symlink("deep/bad", filepath.Join(root, "link")); err != nil {
+		t.Skip(err)
+	}
+	w := open(t, root)
+	for _, ignore := range []string{"fix/**", "fix/*.go"} {
+		write(t, root, ".trellis-coverage", "ignore "+ignore+"\nignore deep/bad/*\nexclude .trellis*\n")
+		for scope, want := range map[string]string{"": "passed", ".": "passed", "fix": "attention_required", "fix/s.go": "attention_required", "deep/bad": "failed", "link": "failed", "a.go": "passed"} {
+			r, err := w.Check(scope, []string{CheckLint, CheckDependencies, CheckReview})
+			if err != nil || r.Status != want {
+				t.Errorf("%s, scope %q: want %s, got %+v %v", ignore, scope, want, r, err)
+			}
+		}
+		in, err := w.Inspect()
+		if err != nil || !in.Units[1].Tracked || !in.Units[1].Ignored {
+			t.Errorf("the editor still shows the review: %+v %v", in, err)
+		}
+	}
+	write(t, root, ".trellis-coverage", "ignore **\n")
+	if o, err := w.Overview(); err != nil || len(o.Attention) != 1 || o.Attention[0].Code != "empty-coverage-scope" {
+		t.Errorf("everything ignored: %+v %v", o, err)
+	}
+}

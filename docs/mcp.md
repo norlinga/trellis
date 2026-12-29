@@ -34,7 +34,8 @@ when those fields contain every word, and `partial` when they do not.
 come before the contracts that only consume it. `omitted` counts matches beyond the limit.
 
 The search ignores case and finds parts of words. It knows no synonyms, so
-try other words before you conclude that nothing exists.
+try other words before you conclude that nothing exists. Give each handle that
+other units reuse a short description, because names alone are hard to find.
 
 ## trellis_impact
 
@@ -107,11 +108,15 @@ has no policy or coverage file, and does not prevent `passed`. `tests` is always
 `not_applicable` means that a check had nothing in scope. Read `detail`, because
 contracts outside the coverage scope have no review check. A contract with
 invalid syntax makes dependency and policy checks `incomplete` everywhere,
-because its dependencies are unknown. Linked folders are not followed and do
+because its dependencies are unknown. This does not apply to ignored contracts. Linked folders are not followed and do
 not change the status. `graph.skipped` lists them.
 
 Dependency and policy rules use the whole workspace even with a smaller scope.
 A coverage scope limits review findings to its sources, as in the editor.
+An `ignore` line in `.trellis-coverage` leaves out samples and fixtures, and
+`ignored` counts their contracts. To check them, except for
+coverage, name the file or a folder that holds only ignored contracts.
+
 `trellis_check` reports the current state. Use `trellis_review` to find out what
 one change did.
 
