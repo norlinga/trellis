@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Trellis development host",
+      "type": "process",
+      "command": "make",
+      "args": ["extension-dev"],
+      "problemMatcher": ["$tsc"]
+    }
+  ]
+}

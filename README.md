@@ -26,7 +26,7 @@ consumers and flags files that have changed since their last review.
 | Dependency graph CLI (`trellis graph …`) | v0.1 — six graph commands |
 | Linter (`trellis lint`) | v0.1 — structural, design, policy and review age checks |
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
-| Language server (`trellis lsp`) | v0.1 — diagnostics, hover, jump-to-definition |
+| Language server (`trellis lsp`) | v0.1 — diagnostics, hover, definitions and references |
 | Editor integrations (`editors/`) | Neovim + VS Code/Cursor |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
@@ -238,13 +238,13 @@ prose docs and the grammar disagree, the grammar wins.
 
 See `editors/README.md` for the install path. Both editors get the same
 LSP capabilities the server advertises today: diagnostics-as-you-type,
-hover (consumer-handle → provider's feature info), and jump-to-definition
-(consumer-handle → provider sidecar).
+hover (consumer-handle → provider's feature info), jump-to-definition
+(consumer-handle → provider sidecar) and Find References.
 
 - **Neovim** — drop `editors/neovim/trellis.lua` into your runtime and
   call `require("trellis").setup()`.
-- **VS Code / Cursor** — build and install the extension from
-  `editors/vscode/`. The extension contributes language registration, a
+- **VS Code / Cursor** — use the [local development guide](editors/vscode/README.md)
+  for F5 development, testing and VSIX installation. The extension contributes language registration, a
   TextMate grammar for syntax highlighting, and the LSP client wiring.
 
 The LSP server scans the workspace folder at startup to build the

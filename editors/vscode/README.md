@@ -1,36 +1,34 @@
-# Trellis for VS Code
+# Trellis for VS Code and Cursor
 
-Minimal client extension that spawns `trellis lsp` and surfaces its
-diagnostics inline. Intentionally tiny — when the LSP is mature enough
-to warrant its own marketplace release, this scaffold will graduate
-into a standalone `trellis-vscode` repository with its own release
-lifecycle.
+Open a folder containing sidecars and select a handle to navigate its
+declared dependencies. The extension runs a separate `trellis lsp` process.
+Use a binary from the same checkout to get the latest server features.
 
-## Prerequisites
+## Develop locally
 
-- The `trellis` binary on `$PATH`. From the repo root:
-  ```sh
-  go build -o ./trellis ./cmd/trellis
-  sudo install -m 0755 ./trellis /usr/local/bin/trellis
-  ```
-- Node.js 18+ (only for building the extension).
-- VS Code 1.85+.
+From the repository root, use the Go and sibling grammar prerequisites
+in the root README, Make, Node.js 22 or newer and npm. The first build
+downloads locked client dependencies. Packaging also downloads a pinned
+version of the VSIX packager.
 
-## Build and install locally
+| Command | Result |
+|---|---|
+| `make build` | Build the checkout's `./trellis` |
+| `make extension-dev` | Build that binary, type-check and bundle the client |
+| `make extension-test` | Launch a VS Code test host with a separate profile and verify Find References |
+| `make extension` | Package a local VSIX under `editors/vscode/` |
+| `make extension-install` | Package and install in VS Code |
+| `make extension-install-cursor` | Package and install in Cursor |
 
-```sh
-cd editors/vscode
-npm install
-npm run compile
+Open the repository root in VS Code, choose **Trellis Extension Development
+Host** in Run and Debug and press F5. The launch task builds both components.
+The new window uses the checkout binary via `TRELLIS_DEV_BINARY`. Restart
+the session after edits to rebuild. No extension installation is required.
 
-# Option A — sideload via vsce
-npx @vscode/vsce package
-code --install-extension trellis-vscode-0.1.1.vsix
-
-# Option B — load unpacked (for development)
-# In VS Code: F5 from this folder launches an Extension Development Host
-# with the extension active.
-```
+For regular use, run `go install ./cmd/trellis` with your Go bin directory
+on PATH, or set `trellis.executable` to an absolute path. The install targets
+update only the extension. Reload existing editor windows after upgrades.
+You can also use **Extensions: Install from VSIX** with the packaged file.
 
 ## Configuration
 
@@ -55,15 +53,10 @@ code --install-extension trellis-vscode-0.1.1.vsix
 - `Go to Definition` (F12, Ctrl-click) on a `Consumes:` handle jumps to
   the matching `Provides:` entry in the producer sidecar.
 
-## Not yet implemented
-
-- Find-references / reverse jump-to-callers.
-- Workspace re-scan on file create/delete (cross-file lookups currently
-  refresh on save of an existing file; new files require an editor
-  reload to enter the index).
-- Tree-sitter-grade highlighting (would need a separate VS Code
-  extension that bridges tree-sitter; the included TextMate grammar
-  covers the visible cases without that dependency).
+- Find All References (Shift+F12) on a provided or consumed handle includes
+  matching uses in unsaved sidecars. Try `parser.Parse` in
+  `internal/parser/parser.go.trellis` in the Trellis checkout.
+- External creates, changes and deletes of sidecars refresh the saved index.
 
 ## Troubleshooting
 

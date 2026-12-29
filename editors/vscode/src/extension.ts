@@ -8,9 +8,11 @@ import {
 
 let client: LanguageClient | undefined;
 
-export function activate(_context: vscode.ExtensionContext): void {
+export function activate(context: vscode.ExtensionContext): void {
   const config = vscode.workspace.getConfiguration("trellis");
-  const executable = config.get<string>("executable", "trellis");
+  const devBinary = context.extensionMode !== vscode.ExtensionMode.Production
+    ? process.env.TRELLIS_DEV_BINARY : undefined;
+  const executable = devBinary || config.get<string>("executable", "trellis");
 
   const serverOptions: ServerOptions = {
     run: { command: executable, args: ["lsp"], transport: TransportKind.stdio },

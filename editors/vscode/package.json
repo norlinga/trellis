@@ -2,7 +2,7 @@
   "name": "trellis-vscode",
   "displayName": "Trellis",
   "description": "Language support for Trellis sidecar files (.trellis)",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "norlinga",
   "license": "MIT",
   "repository": {
@@ -32,6 +32,10 @@
         "extensions": [
           ".trellis"
         ],
+        "icon": {
+          "light": "./icons/trellis-light.svg",
+          "dark": "./icons/trellis-dark.svg"
+        },
         "configuration": "./language-configuration.json"
       }
     ],
@@ -64,6 +68,7 @@
     }
   },
   "scripts": {
+    "check": "tsc -p ./ --noEmit",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "bundle": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node",

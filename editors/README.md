@@ -22,4 +22,4 @@ edits will surface lint diagnostics inline.
 
 Both integrations track every LSP capability the server advertises:
 full-document sync, `textDocument/publishDiagnostics`,
-`textDocument/hover`, and `textDocument/definition`.
+`textDocument/hover`, `textDocument/definition` and `textDocument/references`.

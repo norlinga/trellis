@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Trellis Extension Development Host",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/editors/vscode",
+        "${workspaceFolder}"
+      ],
+      "env": { "TRELLIS_DEV_BINARY": "${workspaceFolder}/trellis" },
+      "preLaunchTask": "Build Trellis development host",
+      "outFiles": ["${workspaceFolder}/editors/vscode/out/**/*.js"]
+    }
+  ]
+}

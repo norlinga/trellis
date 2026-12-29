@@ -20,3 +20,9 @@ Thumbs.db
 editors/vscode/node_modules/
 editors/vscode/out/
 editors/vscode/*.vsix
+
+# Share only the Trellis extension development launch and build task.
+!/.vscode/
+/.vscode/*
+!/.vscode/launch.json
+!/.vscode/tasks.json

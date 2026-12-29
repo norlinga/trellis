@@ -1,10 +1,12 @@
-@source-hash: "sha256:ca46215e537497133644e4ea9a09f60e8ae1556554aa43eb33b66fc98c86b1a6"
-@contract-hash: "sha256:e982f688440d2fd58a0eda84780ca5fedd7a2087825b27697bfc6eebadf1ae3a"
-@reconciliation: "initial review: Checked client selection, transport and shutdown against extension.ts"
+@verification-hash: "sha256:c679721f2f1fd829576ca4ff76f68ce3e32b665aeab11368ea097a5de28f5c84"
+@source-hash: "sha256:8b8016bfeac964a39d09d264c53acdf0d43aa74661ea843e40c1c1cf5abf98ea"
+@contract-hash: "sha256:47e2663399ae1efe092af0150df915169d96e0a0721da499a8f9f925cd31f06b"
+@reconciliation: "updated contract: The isolated VS Code host activated the checkout client and resolved parser.Parse through the local language server."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
 @reviewed: 2026-12-28
+@test: "../test/smoke.js"
 
 Feature: VS Code language client
   "Starts and stops the Trellis language server for local sidecar documents."
@@ -17,7 +19,8 @@ Feature: VS Code language client
     - cli.lsp
 
   Invariants:
-    - Run and debug MUST both invoke the configured executable with lsp over standard input and output
+    - Run and debug MUST invoke lsp over standard input and output
+    - Only development and test hosts MAY override the configured executable with TRELLIS_DEV_BINARY
     - Activation MUST select file documents with language trellis and watch changes to **/*.trellis
     - Deactivation MUST return the active client's stop operation
 
