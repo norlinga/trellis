@@ -1,0 +1,38 @@
+@source-hash: "sha256:18b418b43f3526b3e546829c4c741b44fd6eff03a4bcdc6466a20af6847732a5"
+@contract-hash: "sha256:a6c1777176310a22b3e5c65d938d0ed5fefdd87e1f4e96ed4ed87e5d2a539c13"
+@verification-hash: "sha256:980f9afe8041d3839ae5db14c93dbb93a3480e4c2315fafe5dc32f0fd6783bbd"
+@reconciliation: "initial review: Verified workspace findings against unsaved changes, external references, malformed buffers and duplicate providers"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "diagnostics_test.go"
+@allow-many-consumes: "The workspace pass combines buffer parsing, graph assembly and two CLI lint rules."
+
+Feature: Workspace diagnostics for open contracts
+  "Checks live contract dependencies against the indexed workspace."
+
+  Provides:
+    - lsp.workspace.diagnostics @source("symbol:diagnostics")
+
+  Consumes:
+    - parser.Parse
+    - graph.Extract
+    - graph.Build
+    - lint.NewBrokenLink
+    - lint.DuplicateProvides
+
+  Invariants:
+    - Open sidecars MUST shadow saved versions even when the buffer is malformed
+    - Only open sidecars within the workspace MUST receive workspace diagnostics
+    - Findings MUST preserve the CLI rule codes, severity and live source ranges
+
+  Scenario (happy-path): Unsaved provider
+    Given an open consumer without a matching provider on disk
+    When another buffer declares the missing handle
+    Then the consumer MUST no longer report a broken link
+
+  Scenario (negative): Duplicate provider
+    Given an indexed provider
+    When another open contract declares the same handle
+    Then the open contract MUST receive a duplicate provider error

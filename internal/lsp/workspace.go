@@ -36,6 +36,7 @@ const (
 type HandleSite struct {
 	Path        string
 	Handle      graph.Handle
+	Anchor      *graph.SourceAnchor
 	Kind        SiteKind
 	EntryRange  protocol.Range
 	HandleRange protocol.Range
@@ -89,24 +90,32 @@ func (w *workspace) load(rootPath string) error {
 	return nil
 }
 
+func inWorkspace(root, path string) bool {
+	if root == "" || !strings.HasSuffix(path, ".trellis") {
+		return false
+	}
+
+	rel, err := filepath.Rel(root, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return false
+	}
+	for _, dir := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
+		if dir != "." && strings.HasPrefix(dir, ".") {
+			return false
+		}
+	}
+	return true
+}
+
 // reloadFile mirrors discovery's scope for save and watcher notifications.
 // Dropping the old sites first also handles deleted and malformed files.
 func (w *workspace) reloadFile(path string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.rootPath == "" || !strings.HasSuffix(path, ".trellis") {
+	if !inWorkspace(w.rootPath, path) {
 		return
 	}
 	path = filepath.Clean(path)
-	rel, err := filepath.Rel(w.rootPath, path)
-	if err != nil || !filepath.IsLocal(rel) {
-		return
-	}
-	for _, dir := range strings.Split(filepath.Dir(rel), string(filepath.Separator)) {
-		if dir != "." && strings.HasPrefix(dir, ".") {
-			return
-		}
-	}
 	w.dropFileLocked(path)
 	_ = w.indexFileLocked(path)
 }
@@ -219,6 +228,7 @@ func walkHandleSites(root *sitter.Node, src []byte, path string) []HandleSite {
 			out = append(out, HandleSite{
 				Path:        path,
 				Handle:      h,
+				Anchor:      entryAnchor(entry, src),
 				Kind:        kind,
 				EntryRange:  lspRangeFromNode(entry, src),
 				HandleRange: lspRangeFromNode(handleNode, src),
@@ -277,6 +287,7 @@ func resolveHandleAt(path string, src []byte, pos protocol.Position) *HandleSite
 	return &HandleSite{
 		Path:        path,
 		Handle:      h,
+		Anchor:      entryAnchor(entry, src),
 		Kind:        kind,
 		EntryRange:  lspRangeFromNode(entry, src),
 		HandleRange: lspRangeFromNode(handleNode, src),

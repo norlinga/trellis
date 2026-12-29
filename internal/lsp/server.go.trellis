@@ -1,7 +1,7 @@
-@source-hash: "sha256:309a4886eab51cb6540471c96fc232bd8619fc2f94c2c75bc8ad27e819835a50"
-@contract-hash: "sha256:0cb54caf55a9213d2be8db257eee20ec292de15ee6bb758e08523811d9a7a955"
-@verification-hash: "sha256:9d4a96008cfda184bf38d8f8fc9a6759ebb5ec7d613f21fb0b5b547fd4ce20f3"
-@reconciliation: "updated contract: Checked references in the VS Code host and watched-file refresh and Unicode position conversion in LSP tests."
+@source-hash: "sha256:24e92b2e877660cb204ffd6bff822ac333c9c1e7fb30f2ba44a48db485c87b05"
+@contract-hash: "sha256:d7644ba8853030210755f0e763c19b854baa6ffc263c5a2553c4e6d3b684bc43"
+@verification-hash: "sha256:21c106fd4fa4eefa01f3c448ab82ae33a8c0aad48fa65840bf935c832c210538"
+@reconciliation: "updated contract: Both editor hosts resolved source and test links and refreshed workspace diagnostics on provider creation and deletion."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -26,10 +26,14 @@ Feature: Trellis language server
     - lsp.Server.hover
     - lsp.Server.definition
     - lsp.Server.references
+    - lsp.Server.implementation
+    - lsp.Server.documentLinks
+    - lsp.workspace.diagnostics
 
   Invariants:
-    - Initialization MUST advertise full synchronization, hover, definition and references
+    - Initialization MUST advertise full synchronization, hover, definition, references, implementation and document links
     - The server MUST lint the tracked text on open, full changes and save
+    - Updates to open or watched documents MUST refresh dependency findings in all open sidecars
     - Saves and watched file events MUST refresh the disk index without replacing unsaved buffers
     - Closing a document MUST drop its buffer and publish an empty diagnostic list
     - Conversion MUST preserve severity, code and message and map one-based positions to zero-based positions without underflow

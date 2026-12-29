@@ -1,0 +1,42 @@
+@source-hash: "sha256:b825fde5b659d806d4cda837613707016772cd130f173165cc81c90e647dd640"
+@contract-hash: "sha256:6ed9ce965b73dcca785cfb3e3d39d1c423a616fecb273ea9915fcfaa833a98ca"
+@verification-hash: "sha256:deab699a248cfe47962887eadd318f93ae03ab95d9d56b2a7602676e8ee42133"
+@reconciliation: "initial review: Tested line and label navigation, repeated links, UTF-16 path spans, missing targets and workspace escapes."
+@owner: TrellisProject
+@stability: stable
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "navigation_test.go"
+@allow-many-consumes: "Source and test navigation combine cursor, metadata and filesystem lookups."
+
+Feature: Navigate to implementation and verification
+  "Opens the paired source of a provided contract or a linked test in the workspace."
+
+  Provides:
+    - lsp.Server.implementation @source("symbol:implementation")
+    - lsp.Server.documentLinks @source("symbol:documentLinks")
+
+  Consumes:
+    - graph.ParseSourceAnchor
+    - graph.SourcePathFor
+    - parser.Parse
+    - parser.Frontmatter
+    - lsp.resolveHandleAt
+    - lsp.pathToURI
+
+  Invariants:
+    - Navigation MUST only return regular files within the workspace after symlink resolution
+    - A Provides handle MUST jump to the first anchored line or file start for opaque or missing anchors
+    - Consumes entries MUST NOT navigate to the local source
+    - Each quoted relative @test path MUST resolve against the sidecar directory in the open buffer
+    - Test links MUST span only the path inside the quotes
+
+  Scenario (happy-path): Unsaved test links
+    Given two test paths in the open sidecar
+    When the client requests document links
+    Then both existing tests inside the workspace are clickable
+
+  Scenario (negative): Escaping symlink
+    Given a test path through a symlink to a directory outside the workspace
+    When the client requests document links
+    Then the unsafe link MUST be omitted

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
 	"github.com/norlinga/trellis/internal/graph"
@@ -284,7 +285,7 @@ func TestWatchedSidecars(t *testing.T) {
 		params := &protocol.DidChangeWatchedFilesParams{Changes: []protocol.FileEvent{
 			{URI: pathToURI(path), Type: kind},
 		}}
-		if err := s.didChangeWatchedFiles(nil, params); err != nil {
+		if err := s.didChangeWatchedFiles(&glsp.Context{Notify: func(string, any) {}}, params); err != nil {
 			t.Fatal(err)
 		}
 	}

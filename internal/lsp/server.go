@@ -7,6 +7,7 @@ package lsp
 
 import (
 	"bytes"
+	"maps"
 	"net/url"
 	"strings"
 	"sync"
@@ -65,6 +66,8 @@ func (s *Server) Run() error {
 		TextDocumentDidClose:           s.didClose,
 		TextDocumentHover:              s.hover,
 		TextDocumentDefinition:         s.definition,
+		TextDocumentImplementation:     s.implementation,
+		TextDocumentDocumentLink:       s.documentLinks,
 		TextDocumentReferences:         s.references,
 		WorkspaceDidChangeWatchedFiles: s.didChangeWatchedFiles,
 		SetTrace:                       s.setTrace,
@@ -85,9 +88,11 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 			Change:    &syncKind,
 			Save:      true,
 		},
-		HoverProvider:      true,
-		DefinitionProvider: true,
-		ReferencesProvider: true,
+		HoverProvider:          true,
+		DefinitionProvider:     true,
+		ReferencesProvider:     true,
+		ImplementationProvider: true,
+		DocumentLinkProvider:   &protocol.DocumentLinkOptions{},
 	}
 	// Index the workspace synchronously. Trellis workspaces are small
 	// (.trellis files are sidecars, one per source file) so this is fast
@@ -97,7 +102,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	if root := rootPathFromInitialize(params); root != "" {
 		_ = s.workspace.load(root)
 	}
-	version := "0.2.0"
+	version := "0.3.0"
 	return protocol.InitializeResult{
 		Capabilities: caps,
 		ServerInfo: &protocol.InitializeResultServerInfo{
@@ -130,7 +135,7 @@ func (s *Server) setTrace(ctx *glsp.Context, params *protocol.SetTraceParams) er
 
 func (s *Server) didOpen(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 	s.track(params.TextDocument.URI, []byte(params.TextDocument.Text))
-	s.publish(ctx, params.TextDocument.URI)
+	s.publishOpen(ctx)
 	return nil
 }
 
@@ -143,7 +148,7 @@ func (s *Server) didChange(ctx *glsp.Context, params *protocol.DidChangeTextDocu
 			s.track(params.TextDocument.URI, []byte(whole.Text))
 		}
 	}
-	s.publish(ctx, params.TextDocument.URI)
+	s.publishOpen(ctx)
 	return nil
 }
 
@@ -156,13 +161,13 @@ func (s *Server) didSave(ctx *glsp.Context, params *protocol.DidSaveTextDocument
 	// edit; once-per-save keeps hover/definition fresh enough without that
 	// cost.
 	s.workspace.reloadFile(uriToPath(string(params.TextDocument.URI)))
-	s.publish(ctx, params.TextDocument.URI)
+	s.publishOpen(ctx)
 	return nil
 }
 
 // Refresh the final disk state once per path, including delete/recreate
 // bursts from atomic saves. Never replace the editor's open buffers.
-func (s *Server) didChangeWatchedFiles(_ *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
+func (s *Server) didChangeWatchedFiles(ctx *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
 	seen := make(map[string]bool)
 	for _, change := range params.Changes {
 		u, err := url.Parse(string(change.URI))
@@ -173,6 +178,9 @@ func (s *Server) didChangeWatchedFiles(_ *glsp.Context, params *protocol.DidChan
 			seen[u.Path] = true
 			s.workspace.reloadFile(u.Path)
 		}
+	}
+	if len(seen) > 0 {
+		s.publishOpen(ctx)
 	}
 	return nil
 }
@@ -187,6 +195,7 @@ func (s *Server) didClose(ctx *glsp.Context, params *protocol.DidCloseTextDocume
 		URI:         params.TextDocument.URI,
 		Diagnostics: []protocol.Diagnostic{},
 	})
+	s.publishOpen(ctx)
 	return nil
 }
 
@@ -196,17 +205,24 @@ func (s *Server) track(uri protocol.DocumentUri, src []byte) {
 	s.mu.Unlock()
 }
 
-// publish runs the per-file linter against the current source for uri
-// and pushes diagnostics. Called on every open/change/save.
-func (s *Server) publish(ctx *glsp.Context, uri protocol.DocumentUri) {
+// A provider edit can introduce or clear findings in other open documents.
+// Build one graph per update and send a complete diagnostic list per buffer.
+func (s *Server) publishOpen(ctx *glsp.Context) {
 	s.mu.Lock()
-	src, ok := s.open[uri]
+	open := maps.Clone(s.open)
 	s.mu.Unlock()
-	if !ok {
+	if len(open) == 0 {
 		return
 	}
-	path := uriToPath(string(uri))
-	lintDiags := lint.LintSingleFile(path, src)
+	findings := s.workspace.diagnostics(open)
+	for uri, src := range open {
+		path := uriToPath(string(uri))
+		lintDiags := append(lint.LintSingleFile(path, src), findings[path]...)
+		publishDiagnostics(ctx, uri, src, lintDiags)
+	}
+}
+
+func publishDiagnostics(ctx *glsp.Context, uri protocol.DocumentUri, src []byte, lintDiags []lint.Diagnostic) {
 	lspDiags := ConvertDiagnostics(lintDiags)
 	if len(lspDiags) > 0 {
 		lines := bytes.Split(src, []byte{'\n'})

@@ -1,7 +1,7 @@
 @source-hash: "sha256:b49718a7a4ecc06b1937733c77e53ee1cad39182a0beca12f2b86b73173b05f9"
 @contract-hash: "sha256:a37b27a78fcb93516e4a794f6cc8252169f50ccadd1339cffd2a6058379bcb4d"
-@verification-hash: "sha256:020e40717b2e94948ca6cff9edb1f422661eb109ee628f9440b7afcdd0225888"
-@reconciliation: "unchanged contract: Shared workspace tests now cover watched providers and UTF-16 columns. Existing hover cases still pass."
+@verification-hash: "sha256:7270ab9bcc6b58eee34cd6a423d8bbac07b5dfc83b535b1b41e1403e566f8416"
+@reconciliation: "unchanged contract: The watcher test now supplies a notification callback. Existing hover cases still pass."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28

@@ -1,7 +1,7 @@
-@source-hash: "sha256:96b5643a2435610630841859d97e74758f17994b9f84c7bf811489ea684e6b05"
-@contract-hash: "sha256:4690f0dd1e2eaa3c05a8b0d23bbadd2da4ee612bf0e2166f000f76d53b157395"
-@verification-hash: "sha256:020e40717b2e94948ca6cff9edb1f422661eb109ee628f9440b7afcdd0225888"
-@reconciliation: "updated contract: Verified watched provider replacement and deletion, excluded paths, unsaved buffers and UTF-16 offsets in workspace tests."
+@source-hash: "sha256:6836732217cb39ea8f7bc8c3dbd114f52a578d1b3e44713b8e13e195028a33c8"
+@contract-hash: "sha256:dbaa952b4968ef802c9243038b3885634e513b073bd33c2751669aa1977699ea"
+@verification-hash: "sha256:7270ab9bcc6b58eee34cd6a423d8bbac07b5dfc83b535b1b41e1403e566f8416"
+@reconciliation: "updated contract: Implementation navigation tests verify preserved source anchor lines. Diagnostics and watcher tests cover shared workspace scope."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -32,6 +32,7 @@ Feature: Editor workspace index
     - Reloads MUST ignore non-sidecars, paths outside the workspace and hidden subdirectories
     - Provider lookup MUST retain all matching sites and return a copy
     - Cursor lookup MUST distinguish the handle range from the full entry range in the supplied buffer
+    - Handle sites MUST retain the source anchor when present
     - Editor positions MUST count UTF-16 code units and parser columns MUST count bytes
 
   Scenario (happy-path): Unsaved consumption
