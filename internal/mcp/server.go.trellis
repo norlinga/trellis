@@ -1,7 +1,7 @@
-@source-hash: "sha256:411ae8eb12c5f82424f7dc4c0b529348ce48f1921ca9b5b054f4c398ebdfccfc"
-@contract-hash: "sha256:689c80f688bb4f6408d17bbf39509f2b660101e838fb8498d5311ed892d95459"
-@verification-hash: "sha256:b615480f65cf847c4ab950e3bfe76d1ee55c7f15160381ca2acaaf2b31e5e6a2"
-@reconciliation: "unchanged contract: Only the version changed"
+@source-hash: "sha256:57559df52f720dd197803091cb16f3e6d8db5ca06b285e4500627c869c480982"
+@contract-hash: "sha256:9aa068e4151eb7b42c47d44a472b51ca4fe8e6541c26a0d0ce28c822546183c4"
+@verification-hash: "sha256:55da2cd1752f27ca65e4438ff8d1372c98b16e37706b20eec724f7d0b546f7cd"
+@reconciliation: "updated contract: Added trellis_search. Checked with a real stdio client"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -14,10 +14,12 @@ Feature: MCP server
   Provides:
     - mcp.New @source("symbol:New")
     - mcp.trellis_context @source("symbol:New") -> tool trellis_context(path)
+    - mcp.trellis_search @source("symbol:New") -> tool trellis_search(query, limit)
 
   Consumes:
     - evidence.Open
     - evidence.Workspace.Context
+    - evidence.Workspace.Search
 
   Invariants:
     - Every tool MUST be read-only and declare it

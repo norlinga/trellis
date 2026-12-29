@@ -1,7 +1,7 @@
 @source-hash: "sha256:d129b2e86a49a06f0d8c12b772dfc65aed403b16eae39772a7ae5a31f4afdcca"
 @contract-hash: "sha256:5ab36caa40fd87f82176a24b2feb4c0bafd6430c169c956c55608d0ad24e9161"
-@verification-hash: "sha256:d35aaeb01ce4869cdb199b0bfd868965980da2321c8862abd3a677449baacc25"
-@reconciliation: "initial review: Process tests cover the required root, clean stdout, client close and SIGTERM."
+@verification-hash: "sha256:ff2a76d08043a93553b8612f473970573959eb3a03df6e8fc0ba97759598cb69"
+@reconciliation: "unchanged contract: The client test now also calls trellis_search"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

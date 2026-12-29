@@ -88,12 +88,19 @@ func TestMcpClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != 1 || tools.Tools[0].Name != "trellis_context" || !tools.Tools[0].Annotations.ReadOnlyHint || tools.Tools[0].OutputSchema == nil {
-		t.Fatalf("tools: %+v", tools.Tools)
+	var names []string
+	for _, tool := range tools.Tools {
+		names = append(names, tool.Name)
+		if !tool.Annotations.ReadOnlyHint || tool.OutputSchema == nil {
+			t.Fatalf("tool: %+v", tool)
+		}
 	}
-	call := func(path string) (*sdk.CallToolResult, map[string]any) {
+	if got := strings.Join(names, " "); got != "trellis_context trellis_search" {
+		t.Fatalf("tools: %s", got)
+	}
+	callTool := func(name string, arguments map[string]any) (*sdk.CallToolResult, map[string]any) {
 		t.Helper()
-		result, err := session.CallTool(ctx, &sdk.CallToolParams{Name: "trellis_context", Arguments: map[string]any{"path": path}})
+		result, err := session.CallTool(ctx, &sdk.CallToolParams{Name: name, Arguments: arguments})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -105,6 +112,10 @@ func TestMcpClient(t *testing.T) {
 		_ = json.Unmarshal(data, &body)
 		return result, body
 	}
+	call := func(path string) (*sdk.CallToolResult, map[string]any) {
+		t.Helper()
+		return callTool("trellis_context", map[string]any{"path": path})
+	}
 	status := func(body map[string]any) any { return body["review"].(map[string]any)["status"] }
 
 	before := treeDigest(t, root)
@@ -115,6 +126,17 @@ func TestMcpClient(t *testing.T) {
 	for _, path := range []string{"../a.go", "/etc/passwd", ""} {
 		if result, _ := call(path); !result.IsError {
 			t.Fatalf("%q accepted", path)
+		}
+	}
+	handle := body["provides"].([]any)[0].(map[string]any)["handle"]
+	if result, body := callTool("trellis_search", map[string]any{"query": handle}); result.IsError || len(body["matches"].([]any)) != 1 {
+		t.Fatalf("search: %+v", body)
+	}
+	for name, arguments := range map[string]map[string]any{
+		"trellis_search": {"query": ""},
+	} {
+		if result, _ := callTool(name, arguments); !result.IsError {
+			t.Fatalf("%s accepted %v", name, arguments)
 		}
 	}
 	if treeDigest(t, root) != before {

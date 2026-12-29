@@ -1,0 +1,39 @@
+@source-hash: "sha256:d54446bf9f1d3038cfed3a0c313c4ee463eb65f70b264abd3e09e7c63fa8324e"
+@contract-hash: "sha256:fb1e3c0bc4df72f6649fe92c9c4bf3a8856b2643a61b795555fee73e759a3d3f"
+@verification-hash: "sha256:03555813350ccfc4f982d5c09033c1ae5b1a68e279c0e9a5f7a4d90f19c4f95f"
+@reconciliation: "initial review: First review. Ranking, limits and missing terms are checked by the search tests"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "search_test.go"
+
+Feature: Contract search
+  "Finds the contracts that own or use a responsibility, for a caller that does not know the file."
+
+  Provides:
+    - evidence.Workspace.Search @source("symbol:Search")
+
+  Consumes:
+    - evidence.Workspace.snapshot
+    - evidence.snapshot.ordered
+    - evidence.snapshot.coverage
+
+  Invariants:
+    - A provider of an exact handle MUST rank first and only an exact, case-sensitive handle counts as exact
+    - Matches that lack a query term MUST rank below complete matches and MUST name the missing terms
+    - Matches beyond the limit MUST be counted
+    - Equal matches MUST keep path order, so that answers are repeatable
+
+  OutOfScope:
+    - Synonyms, stemming and semantic similarity
+
+  Scenario (happy-path): Existing owner
+    Given a contract that provides Billing.Proration.calculate
+    When an agent searches for proration
+    Then the provider comes before the contracts that only consume it
+
+  Scenario (negative): No match
+    Given no contract contains a query term
+    When an agent searches for it
+    Then the result is empty and reports how many contracts were searched
