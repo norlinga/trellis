@@ -107,3 +107,45 @@ func TestReviewID(t *testing.T) {
 		seen[got] = true
 	}
 }
+
+func TestInspectionStaysInsideRoot(t *testing.T) {
+	dir := t.TempDir()
+	root, away := filepath.Join(dir, "root"), filepath.Join(dir, "away")
+	for _, name := range []string{root, away} {
+		if err := os.Mkdir(name, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, text := range map[string]string{"a": "source", "a.trellis": "Feature: A\n  \"Terms\"\n"} {
+		if err := os.WriteFile(filepath.Join(away, name), []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(away, link); err != nil {
+		t.Skip(err)
+	}
+	if _, err := InspectWithin(filepath.Join(link, "a.trellis"), root); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Fatalf("read a pair through a link that leaves the root: %v", err)
+	}
+	if _, err := InspectWithin(filepath.Join(link, "a.trellis"), link); err != nil {
+		t.Fatalf("root named through a link: %v", err)
+	}
+}
+
+func TestReadErrorsNameTheGivenPath(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores file modes")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a")
+	if err := os.WriteFile(path, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path+".trellis", []byte("Feature: A\n  \"A\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InspectWithin(path+".trellis", dir); err == nil || err.Error() != "open "+path+": permission denied" {
+		t.Fatal(err)
+	}
+}

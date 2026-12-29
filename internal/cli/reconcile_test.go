@@ -137,3 +137,98 @@ func TestReconcileSymlinkedWorkspace(t *testing.T) {
 		t.Fatalf("external sidecar escaped its directory: %v", err)
 	}
 }
+
+// The kernel resolves link/.. to the parent of the link target. Cleaning the
+// path first names a different file, so a review could replace another contract.
+func TestReconcileThroughLinkParent(t *testing.T) {
+	dir := t.TempDir()
+	work, ext := filepath.Join(dir, "w"), filepath.Join(dir, "ext")
+	for root, name := range map[string]string{work: "Near", ext: "Far"} {
+		writeFile(t, filepath.Join(root, "a.go"), name)
+		writeFile(t, filepath.Join(root, "a_test.go"), "test "+name)
+		writeFile(t, filepath.Join(root, "a.go.trellis"), "@test: \"a_test.go\"\nFeature: "+name+"\n  \"Terms\"\n")
+	}
+	writeFile(t, filepath.Join(ext, "deep", "keep"), "")
+	if err := os.Symlink(filepath.Join(ext, "deep"), filepath.Join(work, "link")); err != nil {
+		t.Skip(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(cwd) })
+	if err := os.Chdir(work); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := run(t, "reconcile", "link/../a.go", "--init", "--reason", "first"); err != nil {
+		t.Fatal(err)
+	}
+	near, _ := os.ReadFile(filepath.Join(work, "a.go.trellis"))
+	far, _ := os.ReadFile(filepath.Join(ext, "a.go.trellis"))
+	if strings.Contains(string(near), "@source-hash") || !strings.Contains(string(far), "Feature: Far") || !strings.Contains(string(far), "@source-hash") {
+		t.Fatalf("near:\n%s\nfar:\n%s", near, far)
+	}
+	if out, _, err := run(t, "reconcile", filepath.Join(ext, "a.go"), "--check", "--require"); err != nil {
+		t.Fatalf("recorded another pair's hashes: %s %v", out, err)
+	}
+}
+
+// A shell keeps the logical name of a symlinked folder in PWD, and Go trusts
+// it. The target must still be the file that the operating system opens.
+func TestReconcileFromLinkedDirectory(t *testing.T) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(cwd) })
+	setup := func(t *testing.T) (dir string) {
+		dir = t.TempDir()
+		for root, name := range map[string]string{"x": "Near", "ext": "Far", "ext/deep": "Deep"} {
+			writeFile(t, filepath.Join(dir, root, "a.go"), name)
+			writeFile(t, filepath.Join(dir, root, "a.go.trellis"), "Feature: "+name+"\n  \"Terms\"\n")
+		}
+		link := filepath.Join(dir, "x", "cwd")
+		if err := os.Symlink(filepath.Join(dir, "ext", "deep"), link); err != nil {
+			t.Skip(err)
+		}
+		if err := os.Chdir(link); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PWD", link)
+		return dir
+	}
+	for _, c := range []struct{ arg, target, name string }{
+		{"a.go", "ext/deep", "Deep"},
+		{"./a.go.trellis", "ext/deep", "Deep"},
+		{"../a.go", "ext", "Far"},
+		{"../deep/../a.go", "ext", "Far"},
+		{"../../x/a.go", "x", "Near"},
+	} {
+		t.Run(c.arg, func(t *testing.T) {
+			dir := setup(t)
+			if _, _, err := run(t, "reconcile", c.arg, "--init", "--reason", "first"); err != nil {
+				t.Fatal(err)
+			}
+			for _, root := range []string{"x", "ext", "ext/deep"} {
+				data, err := os.ReadFile(filepath.Join(dir, root, "a.go.trellis"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if recorded := strings.Contains(string(data), "@source-hash"); recorded != (root == c.target) || (recorded && !strings.Contains(string(data), "Feature: "+c.name)) {
+					t.Fatalf("%s:\n%s", root, data)
+				}
+			}
+			if out, _, err := run(t, "reconcile", c.arg, "--check", "--require"); err != nil {
+				t.Fatalf("recorded another pair's hashes: %s %v", out, err)
+			}
+		})
+	}
+	t.Run("directories", func(t *testing.T) {
+		setup(t)
+		for _, args := range [][]string{{"reconcile", "--check", "."}, {"reconcile", "--check", ".."}, {"coverage", "."}, {"coverage", ".."}} {
+			if out, _, err := run(t, args...); err != nil || strings.Contains(out, "outside") {
+				t.Errorf("%v: %s %v", args, out, err)
+			}
+		}
+	})
+}

@@ -1,7 +1,7 @@
-@source-hash: "sha256:9ffbd85ee8ec963b416ef9df4733e7e57ba79d524e26021cc440bb21a4973bae"
-@contract-hash: "sha256:eea8f999f30e14f0cbcd149713e190bf6cf1a1ab826a7c73628def45cd59f86b"
-@verification-hash: "sha256:abda7de52a0ea9ef49da56848afb4b604808996979e4fc2c182a4aeca71db529"
-@reconciliation: "updated contract: TestReconcileSymlinkedWorkspace records through a symlinked workspace and still rejects tests outside an external sidecar's directory."
+@source-hash: "sha256:5db743906c79f3ea2c3699325e05b24ecede0653e0f09339f74f5440116b039a"
+@contract-hash: "sha256:54011fd1c9029dde8eefe4ba2f231bbd6064e41e24a67d5658a63ccaf1173f9f"
+@verification-hash: "sha256:d17206f3f4837a8aa3602aaf37232f3b283060a13b4a374e33a6332177879279"
+@reconciliation: "updated contract: The write target is the file that the operating system resolves. Checked with link/.. and linked working directory tests"
 @allow-many-consumes: "The review command discovers sidecars, checks all review inputs, and writes only a consistent decision."
 @owner: TrellisProject
 @stability: experimental
@@ -20,6 +20,7 @@ Feature: Reconcile reviewed files
     - fingerprint.State.ContractChanged
     - fingerprint.State.SameInputs
     - fingerprint.InspectWithin
+    - fingerprint.RealDir
     - fingerprint.State.Render
     - fingerprint.State.Status
     - fingerprint.State.ReviewID
@@ -29,7 +30,9 @@ Feature: Reconcile reviewed files
     - Checks MUST fail on drift or missing inputs and reject untracked units only with --require
     - A write MUST stop if a second inspection sees different inputs
     - A write with --expect-review MUST reject a different saved review ID before staging any change
-    - A sidecar reached through a symlink to the working directory MUST use that directory as its test boundary
+    - A sidecar whose real location is in the working directory MUST use that directory as its test boundary
+    - A path through link/.. or from a symlinked working directory MUST read and write the file that the operating system resolves
+    - Any other sidecar MUST use its own directory as the boundary
     - Each write MUST record a reason for one specific contract
     - A changed contract MUST NOT be acknowledged as unchanged
 

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -37,15 +38,67 @@ type State struct {
 
 func digest(data []byte) string { return fmt.Sprintf("sha256:%x", sha256.Sum256(data)) }
 
-func fileDigest(path string) (string, error) {
+// reader opens files through an os.Root. A folder replaced by a symlink after
+// a path check therefore cannot redirect a read outside the inspection root.
+type reader struct {
+	name, base string
+	root       *os.Root
+}
+
+// RealDir returns the absolute folder that the operating system opens for dir.
+// filepath.Abs cannot do this, because it cleans link/.. and the logical
+// working directory from PWD before it follows any link.
+func RealDir(dir string) (string, error) {
+	if !filepath.IsAbs(dir) {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return "", err
+		}
+		dir = cwd + string(filepath.Separator) + dir
+	}
+	return filepath.EvalSymlinks(dir)
+}
+
+func newReader(root string) (*reader, error) {
+	base, err := RealDir(root)
+	if err != nil {
+		return nil, err
+	}
+	r, err := os.OpenRoot(base)
+	if err != nil {
+		return nil, err
+	}
+	return &reader{name: root, base: base, root: r}, nil
+}
+
+func (r *reader) open(path, expected string) (*os.File, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("%s: expected a regular file", path)
+		return nil, fmt.Errorf("%s: expected a regular %s", path, expected)
 	}
-	f, err := os.Open(path)
+	// Split keeps link/.. intact, so this is the file that Lstat examined.
+	dir, name := filepath.Split(path)
+	parent, err := RealDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	rel, err := filepath.Rel(r.base, filepath.Join(parent, name))
+	if err != nil || !filepath.IsLocal(rel) {
+		return nil, fmt.Errorf("%s: outside %s", path, r.name)
+	}
+	f, err := r.root.Open(rel)
+	var pe *os.PathError
+	if errors.As(err, &pe) {
+		return nil, &os.PathError{Op: "open", Path: path, Err: pe.Err}
+	}
+	return f, err
+}
+
+func (r *reader) digest(path string) (string, error) {
+	f, err := r.open(path, "file")
 	if err != nil {
 		return "", err
 	}
@@ -72,14 +125,17 @@ func InspectWithin(path, root string) (*State, error) {
 	if !strings.HasSuffix(path, ".trellis") {
 		return nil, fmt.Errorf("%s: expected a sidecar", path)
 	}
-	info, err := os.Lstat(path)
+	files, err := newReader(root)
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: expected a regular sidecar", path)
+	defer files.root.Close()
+	f, err := files.open(path, "sidecar")
+	if err != nil {
+		return nil, err
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := io.ReadAll(f)
+	f.Close()
 	if err != nil {
 		return nil, err
 	}
@@ -87,19 +143,11 @@ func InspectWithin(path, root string) (*State, error) {
 	if err = s.parse(); err != nil {
 		return nil, &MalformedError{Path: path, Err: err}
 	}
-	s.current[source], err = fileDigest(strings.TrimSuffix(path, ".trellis"))
+	s.current[source], err = files.digest(strings.TrimSuffix(path, ".trellis"))
 	if err != nil {
 		return nil, err
 	}
 	if len(s.Tests) > 0 {
-		base, err := filepath.Abs(root)
-		if err != nil {
-			return nil, err
-		}
-		base, err = filepath.EvalSymlinks(base)
-		if err != nil {
-			return nil, err
-		}
 		var tests strings.Builder
 		for _, name := range s.Tests {
 			full, err := filepath.Abs(filepath.Join(filepath.Dir(path), name))
@@ -110,11 +158,11 @@ func InspectWithin(path, root string) (*State, error) {
 			if err != nil {
 				return nil, err
 			}
-			rel, err := filepath.Rel(base, resolved)
+			rel, err := filepath.Rel(files.base, resolved)
 			if err != nil || !filepath.IsLocal(rel) {
 				return nil, fmt.Errorf("%s: test %q outside %s", path, name, root)
 			}
-			sum, err := fileDigest(resolved)
+			sum, err := files.digest(resolved)
 			if err != nil {
 				return nil, err
 			}

@@ -1,7 +1,7 @@
-@source-hash: "sha256:1a1f277ec6d8c4f11f2531e6fcca51a81502035ca4d8226eb6f4b905a0d5477a"
-@contract-hash: "sha256:6e6fd1e68cd62176e9d6d6d77c44a4721114061d19693ccfb42492f2d618ae40"
-@verification-hash: "sha256:cc6c6d61998c37dfccd8a56a571f76e4f3e43cf72c231c6432131396e6600159"
-@reconciliation: "updated contract: Declares the existing MalformedError type. No source change."
+@source-hash: "sha256:548519a1be10adc5b3396fc767d98148c87a056f59c88ef3cbe3bd6df3f1b1af"
+@contract-hash: "sha256:5465b34236d6cf8cb9ec4aa02240d4da7b63d7f3c9eaa11dedc9bb0ad9ec8035"
+@verification-hash: "sha256:58046c404f2846a2fdef0fbe73efe7c93fa5296d1a471595002db34f9382f526"
+@reconciliation: "updated contract: Reads go through a root handle and resolve links as the operating system does. Checked with link and working directory tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -13,6 +13,7 @@ Feature: Review fingerprints
 
   Provides:
     - fingerprint.InspectWithin @source("symbol:InspectWithin")
+    - fingerprint.RealDir @source("symbol:RealDir")
     - fingerprint.MalformedError @source("symbol:MalformedError")
     - fingerprint.State.SameInputs @source("symbol:SameInputs")
     - fingerprint.State.ContractChanged @source("symbol:ContractChanged")
@@ -31,6 +32,7 @@ Feature: Review fingerprints
     - SameInputs MUST compare all three current digests across inspections
     - Verification MUST include every test link in source order
     - A test link MUST resolve inside the inspection root
+    - Reads MUST stay inside the root even if a folder becomes a symlink during the inspection
     - Matching fingerprints MUST NOT be presented as evidence of test execution
 
   Scenario (happy-path): Test changes alone
