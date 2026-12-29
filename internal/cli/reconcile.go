@@ -80,7 +80,7 @@ func newReconcileCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if rel, err := filepath.Rel(cwd, abs); err != nil || !filepath.IsLocal(rel) {
+			if !within(cwd, abs) && !resolvedWithin(cwd, filepath.Dir(abs)) {
 				root = filepath.Dir(abs)
 			}
 			s, err := fingerprint.InspectWithin(path, root)
@@ -134,6 +134,22 @@ func newReconcileCmd() *cobra.Command {
 	f.StringVar(&reason, "reason", "", "explain the review decision")
 	cmd.MarkFlagsMutuallyExclusive("init", "updated-contract", "unchanged-contract")
 	return cmd
+}
+
+func within(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err == nil && filepath.IsLocal(rel)
+}
+
+// An editor can name files through a symlinked workspace while the process
+// sees the resolved working directory. Compare both after resolution.
+func resolvedWithin(root, path string) bool {
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return false
+	}
+	path, err = filepath.EvalSymlinks(path)
+	return err == nil && within(root, path)
 }
 
 func reportState(cmd *cobra.Command, s *fingerprint.State, require bool) bool {

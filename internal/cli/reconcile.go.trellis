@@ -1,7 +1,7 @@
-@source-hash: "sha256:1277b913eac3010d6a121de578a686dabf164900a11abb5ce28e564de7a1b3ee"
-@contract-hash: "sha256:48290f1df1e4f74772abfbacb79b7539043839eb851faa10bd42fbd7471c7bda"
-@verification-hash: "sha256:45c016cfc5cb6f4535997fe2b729422b0977ab5be4048a13da4d8f369ea47cea"
-@reconciliation: "updated contract: TestReconcileExpectedReview covers fresh and stale review IDs, metadata edits and empty guards without unintended writes"
+@source-hash: "sha256:9ffbd85ee8ec963b416ef9df4733e7e57ba79d524e26021cc440bb21a4973bae"
+@contract-hash: "sha256:eea8f999f30e14f0cbcd149713e190bf6cf1a1ab826a7c73628def45cd59f86b"
+@verification-hash: "sha256:abda7de52a0ea9ef49da56848afb4b604808996979e4fc2c182a4aeca71db529"
+@reconciliation: "updated contract: TestReconcileSymlinkedWorkspace records through a symlinked workspace and still rejects tests outside an external sidecar's directory."
 @allow-many-consumes: "The review command discovers sidecars, checks all review inputs, and writes only a consistent decision."
 @owner: TrellisProject
 @stability: experimental
@@ -29,6 +29,7 @@ Feature: Reconcile reviewed files
     - Checks MUST fail on drift or missing inputs and reject untracked units only with --require
     - A write MUST stop if a second inspection sees different inputs
     - A write with --expect-review MUST reject a different saved review ID before staging any change
+    - A sidecar reached through a symlink to the working directory MUST use that directory as its test boundary
     - Each write MUST record a reason for one specific contract
     - A changed contract MUST NOT be acknowledged as unchanged
 

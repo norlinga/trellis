@@ -84,8 +84,15 @@ func TestReviewRequest(t *testing.T) {
 	if r := request(path); r == nil || r.Status != "verification changed" {
 		t.Fatalf("drift: %+v", r)
 	}
+	if r := request(path); r.ContractChanged {
+		t.Fatal("test change reported as a contract change")
+	}
 	if raw, err := os.ReadFile(path); err != nil || string(raw) != string(baseline) {
 		t.Fatal("baseline modified")
+	}
+	write(path, string(baseline)+"\n# New terms\n")
+	if r := request(path); r == nil || !r.ContractChanged {
+		t.Fatalf("contract change not reported: %+v", r)
 	}
 }
 

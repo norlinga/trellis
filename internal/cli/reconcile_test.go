@@ -110,3 +110,30 @@ func TestReconcileExpectedReview(t *testing.T) {
 		}
 	}
 }
+
+func TestReconcileSymlinkedWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	real, link := filepath.Join(dir, "real"), filepath.Join(dir, "link")
+	writeFile(t, filepath.Join(real, "src", "a.go"), "source")
+	writeFile(t, filepath.Join(real, "test", "a_test.go"), "test")
+	writeFile(t, filepath.Join(real, "src", "a.go.trellis"), "@test: \"../test/a_test.go\"\nFeature: A\n  \"Terms\"\n")
+	writeFile(t, filepath.Join(dir, "outside", "b.go"), "source")
+	writeFile(t, filepath.Join(dir, "outside", "b.go.trellis"), "@test: \"../real/test/a_test.go\"\nFeature: B\n  \"Terms\"\n")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(cwd) })
+	if err := os.Chdir(real); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := run(t, "reconcile", filepath.Join(link, "src", "a.go"), "--init", "--reason", "first review"); err != nil {
+		t.Fatalf("workspace opened through a symlink: %v", err)
+	}
+	if _, _, err := run(t, "reconcile", filepath.Join(dir, "outside", "b.go")); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Fatalf("external sidecar escaped its directory: %v", err)
+	}
+}
