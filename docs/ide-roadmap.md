@@ -15,8 +15,8 @@ See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 | 0.7 | Shipped [local read-only MCP](mcp.md) with `trellis_context` |
 | 0.8 | Shipped `trellis_search` |
 | 0.9 | Shipped `trellis_impact` |
-| 0.10 | Next. `trellis_review` for Git changes, contract changes and review state |
-| 0.11 | Proposed `trellis_check` and `trellis_workspace` |
+| 0.10 | Shipped `trellis_review` for Git changes, contract changes and review state |
+| 0.11 | Next. `trellis_check` and `trellis_workspace` |
 | 0.12 | Proposed `trellis_plan` experiment. It needs its own design first |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence

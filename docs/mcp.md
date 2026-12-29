@@ -18,6 +18,7 @@ Choose a tool by the question you have:
 | Does something already do this, and where? | `trellis_search` |
 | What must I preserve in this file? | `trellis_context` |
 | Who can a change to this handle affect? | `trellis_impact` |
+| What did this change do, and what needs review? | `trellis_review` |
 
 ## trellis_search
 
@@ -49,6 +50,40 @@ Consumers of the provider's other handles are not included. After the first
 step, Trellis cannot tell which handles of an affected contract change, so
 it follows all of them. Read an indirect contract before you treat it as
 affected.
+
+## trellis_review
+
+Pass `base`, a Git revision, or omit it for `HEAD`. For a branch, use the
+merge base. `paths` limits the answer to sources, contracts, linked tests or
+folders. The working tree includes staged, unstaged and untracked files.
+
+| Field | What it tells you |
+|---|---|
+| `summary` | Totals for the selected paths, including omitted units |
+| `contracts` | Up to 50 changed units. Removed guarantees come first |
+| `preexisting` | Units with no change since the base that already needed review there |
+| `unmatched_paths` | Requested paths that no readable contract covers |
+| `base_skipped`, `graph.skipped` | Contracts that could not be read in the base and now |
+| `submodules_skipped` | Submodules whose contracts were left out |
+
+Each unit separates changes to its `implementation`, `change` (the contract)
+and `tests`. `terms` shows removed and added entries. A reworded entry counts
+as one removed guarantee and one addition. An added contract lists no terms,
+so read it with `trellis_context`. `unresolved_consumers` names
+contracts that still use a handle that nothing provides any more.
+
+`needs_review` means that the recorded review does not match the saved files.
+`review_at_base` shows whether that was already so.
+
+The tool compares the bytes on disk with the bytes that Git stores, as
+fingerprints do. If Git converts line endings or uses filters such as Git LFS,
+those bytes differ. Unchanged files can then appear changed, and
+`review_at_base` can be wrong. `submodules_skipped` names submodules whose
+contracts the comparison leaves out. It does not list changes to linked tests
+inside a submodule either.
+
+The tool runs Git only to read history. It does not read or update the index,
+contact a remote or run programs from the Git configuration.
 
 ## trellis_context
 
