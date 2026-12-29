@@ -2,6 +2,8 @@ package lint
 
 import (
 	"errors"
+	"fmt"
+	"os"
 
 	"github.com/norlinga/trellis/internal/graph"
 	"github.com/norlinga/trellis/internal/parser"
@@ -51,31 +53,18 @@ func LoadWorkspace(roots ...string) (*Workspace, error) {
 		parseErrs []graph.ParseError
 	)
 	for _, p := range paths {
-		tree, src, err := parser.ParseFile(p)
+		src, err := os.ReadFile(p)
+		if err != nil {
+			parseErrs = append(parseErrs, graph.ParseError{Path: p, Err: fmt.Errorf("read %s: %w", p, err)})
+			continue
+		}
+		file, err := NewFile(p, src)
 		if err != nil {
 			parseErrs = append(parseErrs, graph.ParseError{Path: p, Err: err})
 			continue
 		}
-		if tree.RootNode().HasError() {
-			tree.Close()
-			parseErrs = append(parseErrs, graph.ParseError{Path: p, Err: errors.New("parse contains ERROR nodes")})
-			continue
-		}
-		sc, err := graph.Extract(tree, src, p)
-		if err != nil {
-			tree.Close()
-			parseErrs = append(parseErrs, graph.ParseError{Path: p, Err: err})
-			continue
-		}
-		files = append(files, &File{
-			Path:        p,
-			Source:      src,
-			Tree:        tree,
-			Sidecar:     sc,
-			Overrides:   extractOverrides(tree, src),
-			Frontmatter: extractFrontmatter(tree, src),
-		})
-		sidecars = append(sidecars, sc)
+		files = append(files, file)
+		sidecars = append(sidecars, file.Sidecar)
 	}
 
 	policy, policyErrs := loadPolicies(roots)
@@ -86,6 +75,27 @@ func LoadWorkspace(roots ...string) (*Workspace, error) {
 		Policy:     policy,
 		ParseErrs:  parseErrs,
 		PolicyErrs: policyErrs,
+	}, nil
+}
+
+// NewFile prepares sidecar text for lint rules. The caller must close its Tree.
+func NewFile(path string, src []byte) (*File, error) {
+	tree, err := parser.Parse(src)
+	if err != nil {
+		return nil, err
+	}
+	if tree.RootNode().HasError() {
+		tree.Close()
+		return nil, errors.New("parse contains ERROR nodes")
+	}
+	sc, err := graph.Extract(tree, src, path)
+	if err != nil {
+		tree.Close()
+		return nil, err
+	}
+	return &File{
+		Path: path, Source: src, Tree: tree, Sidecar: sc,
+		Overrides: extractOverrides(tree, src), Frontmatter: extractFrontmatter(tree, src),
 	}, nil
 }
 

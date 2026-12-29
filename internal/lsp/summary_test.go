@@ -44,3 +44,38 @@ func TestWorkspaceSummary(t *testing.T) {
 		t.Fatal("invalid scope accepted")
 	}
 }
+
+func TestSummaryUnreadableFolder(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores file modes")
+	}
+	root := t.TempDir()
+	for name, data := range map[string]string{"sample.go": "source", "sample.go.trellis": fixtureSrc, ".trellis-coverage": "include *.go\n"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	closed := filepath.Join(root, "closed")
+	if err := os.Mkdir(closed, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0700) })
+	report, err := summarize(root)
+	if err != nil || len(report.Groups["contracts"]) != 1 || len(report.Groups["coverage"]) != 1 || report.Coverage != "Coverage unavailable" {
+		t.Fatalf("%+v %v", report, err)
+	}
+}
+
+func TestSummaryLinkedScope(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "sample.go.trellis"), []byte(fixtureSrc), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(t.TempDir(), "absent"), filepath.Join(root, ".trellis-coverage")); err != nil {
+		t.Skip(err)
+	}
+	report, err := summarize(root)
+	if err != nil || len(report.Groups["contracts"]) != 1 || len(report.Groups["coverage"]) != 1 {
+		t.Fatalf("%+v %v", report, err)
+	}
+}

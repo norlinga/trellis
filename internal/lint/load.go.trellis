@@ -1,7 +1,7 @@
-@source-hash: "sha256:e26654fb90bfedbe7c03e019becae3208bae73a7d401ef38dc36faa41f5518dd"
-@contract-hash: "sha256:59684fc3e3dde03fa6ebdc6e145c4807906c49936318089bf80cf0a2a05fbb8d"
+@source-hash: "sha256:b9ec2e61923eb98494c288fba9b42201bb7e3e68bc82c97ea7eb028d4ea495d9"
+@contract-hash: "sha256:4d93e0a5ee5615459f0f0bc9dbb5909e53305509966e88efd1e2a73f36ea70d5"
 @verification-hash: "sha256:cf52dc4e69c9d1abe87e12c65bcea7cc5234b4868178d37f63f4627974515fde"
-@reconciliation: "initial review: Checked workspace ownership, valid file retention and separate policy failures"
+@reconciliation: "updated contract: NewFile prepares text from any source. CLI output is the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-10
@@ -17,10 +17,11 @@ Feature: Lint workspace
     - lint.Workspace @source("symbol:Workspace")
     - lint.LoadWorkspace @source("symbol:LoadWorkspace")
     - lint.Workspace.Close @source("symbol:Close")
+    - lint.NewFile @source("symbol:NewFile")
 
   Consumes:
     - graph.DiscoverTrellisFiles
-    - parser.ParseFile
+    - parser.Parse
     - graph.Extract
     - graph.Build
     - lint.extractOverrides

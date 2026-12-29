@@ -377,7 +377,7 @@ func (w *Workspace) savedState(path string, raw []byte, source File, tests []Tes
 	if !review.Malformed && slices.ContainsFunc(tests, func(t Test) bool { return t.State == outside }) {
 		return SavedState{Status: unreadable, Detail: "a linked test is outside the workspace root"}, nil
 	}
-	return SavedState{Status: review.Status, ID: review.ID, ContractChanged: review.ContractChanged, Detail: problem(review, source, tests)}, nil
+	return SavedState{Status: review.Status, ID: review.ID, ContractChanged: review.ContractChanged, Detail: strings.ReplaceAll(problem(review, source, tests), w.root+string(filepath.Separator), "")}, nil
 }
 
 // problem explains an unavailable review from evidence already in the answer.

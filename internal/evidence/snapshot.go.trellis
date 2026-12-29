@@ -1,7 +1,7 @@
-@source-hash: "sha256:bc41dfead1aeddee96b6839b2f46b6ae8e3fdd879c454014eba5a5796aa5666b"
-@contract-hash: "sha256:27af7f01195310ebe611575de597c3d291d616f6ff608bfe097e7af1f93264f5"
+@source-hash: "sha256:388581792bb70a25b13b481f26da87073e38c08cedb00429614ff04a38b84da4"
+@contract-hash: "sha256:dd0c89297f5c3d1ffc4a2842fff4c11f77e65564b4d15e195ca8f9356d6fc354"
 @verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
-@reconciliation: "initial review: First review. Discovery, skipped files and coverage are checked by the context tests"
+@reconciliation: "updated contract: The snapshot lists policy files and counts failures. Checked with inspection tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -29,6 +29,7 @@ Feature: Workspace snapshot
   Invariants:
     - Discovery MUST skip hidden folders and MUST NOT follow symlinks to folders
     - An unreadable folder or contract MUST be recorded and MUST NOT stop the reading
+    - Policy files MUST be listed, except those in folders named examples
     - Links that leave the root MUST look the same whatever exists outside
     - Each request MUST take a new snapshot, because other tools edit the files
 

@@ -1,14 +1,14 @@
 package lsp
 
 import (
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/norlinga/trellis/internal/coverage"
-	"github.com/norlinga/trellis/internal/lint"
+	"github.com/norlinga/trellis/internal/evidence"
 )
 
 type summaryItem struct {
@@ -28,76 +28,66 @@ func summarize(root string) (*workspaceSummary, error) {
 	if root == "" {
 		return nil, fmt.Errorf("open a workspace folder to inspect saved contracts")
 	}
-	ws, err := lint.LoadWorkspace(root)
+	workspace, err := evidence.Open(root)
 	if err != nil {
 		return nil, err
 	}
-	defer ws.Close()
-	report := &workspaceSummary{Groups: make(map[string][]summaryItem), Edges: len(ws.Graph.Edges), Coverage: "No .trellis-coverage"}
-	add := func(group, path, detail string, line int) {
-		rel, _ := filepath.Rel(root, path)
-		report.Groups[group] = append(report.Groups[group], summaryItem{filepath.ToSlash(rel), pathToURI(path), detail, max(1, line)})
+	in, err := workspace.Inspect()
+	if err != nil {
+		return nil, err
 	}
-	for _, p := range ws.ParseErrs {
-		add("issues", p.Path, p.Err.Error(), 1)
+	// An unreadable file or folder must not hide the rest. A broken scope must fail.
+	closed := errors.Is(in.CoverageErr, fs.ErrPermission) || errors.Is(in.CoverageErr, evidence.ErrScopeUnreadable)
+	if in.CoverageErr != nil && !closed {
+		return nil, in.CoverageErr
 	}
-	for _, p := range ws.PolicyErrs {
-		add("policy", p.Path, p.Message, p.Line)
+	report := &workspaceSummary{Groups: make(map[string][]summaryItem), Edges: in.Edges, Coverage: "No .trellis-coverage"}
+	add := func(group, name, detail string, line int) {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		report.Groups[group] = append(report.Groups[group], summaryItem{name, pathToURI(path), detail, max(1, line)})
 	}
-	rules := lint.Default()
-	rules.AddPolicyRules(ws.Policy)
-	for _, d := range rules.Lint(ws.Files, ws.Graph) {
-		group := "issues"
-		switch {
-		case d.Code == "broken-link" || d.Code == "duplicate-provides":
-			group = "dependencies"
-		case strings.HasPrefix(d.Code, "policy-"):
-			group = "policy"
+	for _, file := range in.Unreadable {
+		add("issues", file.Path, file.Detail, 1)
+	}
+	for _, f := range in.Findings {
+		group := f.Check
+		switch f.Check {
+		case evidence.CheckLint:
+			group = "issues"
+		case evidence.CheckReview:
+			continue // reported by unit, to separate untracked contracts
 		}
-		add(group, d.Path, d.Message, int(d.Range.Start.Line))
+		add(group, f.Path, f.Message, f.Line)
 	}
-	var pairs map[string]coverage.Pair
-	if _, err := os.Stat(filepath.Join(root, coverage.File)); err == nil {
-		pairs, err = (coverage.Scope{}).Discover(root)
-		if err != nil {
-			return nil, err
-		}
+	if closed {
+		report.Coverage = "Coverage unavailable"
+		add("coverage", coverage.File, in.CoverageErr.Error(), 1)
+	}
+	if in.Pairs != nil {
 		total, paired := 0, 0
-		for name, pair := range pairs {
-			path := filepath.Join(root, filepath.FromSlash(name))
-			if !pair.Source {
-				add("coverage", path+".trellis", "Missing source", 1)
-				continue
-			}
-			total++
-			if !pair.Sidecar {
-				add("coverage", path, "Missing contract", 1)
-			} else {
-				paired++
+		for _, pair := range in.Pairs {
+			if pair.Source {
+				total++
+				if pair.Sidecar {
+					paired++
+				}
 			}
 		}
 		report.Coverage = fmt.Sprintf("%d/%d sources paired", paired, total)
-	} else if !os.IsNotExist(err) {
-		return nil, err
 	}
-	for _, sc := range ws.Graph.Sidecars {
-		add("contracts", sc.Path, sc.FeatureName, 1)
-		if pairs != nil {
-			rel, _ := filepath.Rel(root, sc.SourcePath)
-			if !pairs[filepath.ToSlash(rel)].Source {
-				continue
-			}
+	for _, u := range in.Units {
+		add("contracts", u.Contract, u.Feature, 1)
+		if !u.Tracked || u.Review.Status == "current" {
+			continue
 		}
-		if r := savedReview(root, sc.Path); r != nil && r.Status != "current" {
-			group, detail := "review", r.Status
-			if detail == "untracked" {
-				group = "untracked"
-			}
-			if r.Detail != "" {
-				detail = r.Detail
-			}
-			add(group, sc.Path, detail, 1)
+		group, detail := "review", u.Review.Status
+		if detail == "untracked" {
+			group = "untracked"
 		}
+		if u.Review.Detail != "" {
+			detail = u.Review.Detail
+		}
+		add(group, u.Contract, detail, 1)
 	}
 	for _, items := range report.Groups {
 		sort.Slice(items, func(i, j int) bool {

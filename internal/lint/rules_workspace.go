@@ -118,11 +118,17 @@ func (*DuplicateProvides) Check(files []*File, g *graph.Graph) []Diagnostic {
 // graph.Orphans()). The linter exposes both as separate signals because
 // they suggest different remediations: missing source = stale sidecar to
 // delete; no consumers = unused unit to question.
-type OrphanSourceFile struct{}
+//
+// Exists replaces the check on disk, for callers that must not follow links.
+type OrphanSourceFile struct{ Exists func(path string) bool }
 
 func (*OrphanSourceFile) Code() string { return "orphan-source-file" }
 
-func (*OrphanSourceFile) Check(files []*File, g *graph.Graph) []Diagnostic {
+func (r *OrphanSourceFile) Check(files []*File, g *graph.Graph) []Diagnostic {
+	exists := r.Exists
+	if exists == nil {
+		exists = func(path string) bool { _, err := os.Stat(path); return err == nil }
+	}
 	var out []Diagnostic
 	for _, f := range files {
 		if f.HasOverride("@allow-orphan-source") {
@@ -132,7 +138,7 @@ func (*OrphanSourceFile) Check(files []*File, g *graph.Graph) []Diagnostic {
 		if sp == "" {
 			continue // not a *.<ext>.trellis path; format violation handled elsewhere
 		}
-		if _, err := os.Stat(sp); err == nil {
+		if exists(sp) {
 			continue
 		}
 		out = append(out, Diagnostic{

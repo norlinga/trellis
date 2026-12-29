@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/norlinga/trellis/internal/graph"
+	"github.com/norlinga/trellis/internal/lint"
 	"github.com/norlinga/trellis/internal/parser"
 )
 
@@ -38,6 +39,9 @@ type snapshot struct {
 	units   map[string]*unit
 	graph   *graph.Graph
 	skipped []File
+	// The first entries of skipped, before links that are not followed.
+	failures int
+	policies []string
 }
 
 // ordered lists the contracts by path, so that answers are repeatable.
@@ -99,6 +103,13 @@ func (w *Workspace) snapshot() (*snapshot, error) {
 			}
 			return nil
 		}
+		if strings.HasSuffix(path, lint.PolicyExtension) {
+			// Example packs are reference material, as for the CLI.
+			if !slices.Contains(strings.Split(filepath.Dir(w.rel(path)), "/"), "examples") {
+				shot.policies = append(shot.policies, path)
+			}
+			return nil
+		}
 		if !strings.HasSuffix(path, ".trellis") {
 			if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(entry.Name(), ".") {
 				file := File{Path: w.rel(path), State: unreadable}
@@ -136,6 +147,7 @@ func (w *Workspace) snapshot() (*snapshot, error) {
 		return nil, err
 	}
 	// Package managers can create many links. List real failures first.
+	shot.failures = len(skipped)
 	shot.skipped = append(skipped, linked...)
 	shot.graph = graph.Build(sidecars)
 	return shot, nil

@@ -1,13 +1,12 @@
-@source-hash: "sha256:00d217d74e39e36e1d2a3a2848cf07ccd4c6c6bf81be9e020f3c4a0087f0348a"
-@contract-hash: "sha256:773b0fa41b1b68af97d6acf16ea4427bda95363648f68b748a821be35ad16176"
-@verification-hash: "sha256:3fb6fed156f75c5975e4685cad8d5a1ce8faba0b7a39605d3e9f44775267f1f2"
-@reconciliation: "initial review: TestWorkspaceSummary verifies coverage gaps, policy errors, unresolved links, exclusions and unconfigured scope."
+@source-hash: "sha256:c490f5f8a666c6abe78dfc01225ace9c91cc896cedef33fe50ad3e39c0cf69e1"
+@contract-hash: "sha256:0f3cc79022765b6ab6a9d6fe84dd3c118d25a0b5867ed3b4df2503f35412d6f1"
+@verification-hash: "sha256:6d34c63102659a7c1ae3acd9ab08a7f8f0fdbdd730b077de8ca9db42ebf28db4"
+@reconciliation: "updated contract: The sidebar uses the shared inspection. Compared with the previous summaries"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
 @reviewed: 2026-12-28
 @test: "summary_test.go"
-@allow-many-consumes: "The report combines CLI coverage, project lint and review inspection."
 
 Feature: Saved workspace summary
   "Groups project findings and contracts for the editor."
@@ -16,12 +15,8 @@ Feature: Saved workspace summary
     - lsp.summarize @source("symbol:summarize")
 
   Consumes:
-    - coverage.Scope.Discover
-    - lint.LoadWorkspace
-    - lint.Workspace.Close
-    - lint.Default
-    - lint.Linter.AddPolicyRules
-    - lint.Linter.Lint
+    - evidence.Workspace.Inspect
+    - evidence.Open
     - lsp.pathToURI
 
   Invariants:
@@ -29,6 +24,7 @@ Feature: Saved workspace summary
     - A project scope MUST restrict review counts and coverage gaps
     - Missing scope MUST leave coverage unconfigured
     - Parse errors MUST remain visible
+    - A folder or coverage file that cannot be read MUST NOT hide the other groups
 
   Scenario (happy-path): Missing contract
     Given a scoped source without a sidecar

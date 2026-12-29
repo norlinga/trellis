@@ -1,7 +1,7 @@
-@source-hash: "sha256:55c0583844243b693a34d61e5d151dd11d972fc6b32b6f8b196b5bb279210fd1"
-@contract-hash: "sha256:228421801d9d939d3ea0464cc9d0825ff32563f5dcc81d99121cd9a8663b9aa8"
-@verification-hash: "sha256:b03a73347f70dc7778aca97ef13df1e48836c3cc99e6c638c08e4ea878a46909"
-@reconciliation: "updated contract: Added trellis_review. Checked with a real stdio client"
+@source-hash: "sha256:02a6d840c3ad68b09f60142c8da95376b7b6fe31931e17f534552058bcb7bdeb"
+@contract-hash: "sha256:b401276df5dad88d9caafac677f04f3366a14459f67cba49c6b9645e95e09673"
+@verification-hash: "sha256:5f60b57822d64d3bc587b247178010730c29ab2d2fec0520d831f80b752b01a5"
+@reconciliation: "updated contract: Added trellis_check and trellis_workspace. Checked with a real stdio client"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -18,6 +18,8 @@ Feature: MCP server
     - mcp.trellis_search @source("symbol:New") -> tool trellis_search(query, limit)
     - mcp.trellis_impact @source("symbol:New") -> tool trellis_impact(handle, depth)
     - mcp.trellis_review @source("symbol:New") -> tool trellis_review(base, paths)
+    - mcp.trellis_check @source("symbol:New") -> tool trellis_check(scope, checks)
+    - mcp.trellis_workspace @source("symbol:New") -> tool trellis_workspace()
 
   Consumes:
     - evidence.Open
@@ -25,6 +27,8 @@ Feature: MCP server
     - evidence.Workspace.Search
     - evidence.Workspace.Impact
     - evidence.Workspace.Review
+    - evidence.Workspace.Check
+    - evidence.Workspace.Overview
 
   Invariants:
     - Every tool MUST be read-only and declare it

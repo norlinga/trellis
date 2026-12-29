@@ -18,9 +18,12 @@ type Scope struct {
 	Include, Exclude []string
 }
 
-func (s *Scope) load(root string) error {
-	name := filepath.Join(root, File)
-	data, err := os.ReadFile(name)
+func (s *Scope) load(files fs.FS, name string) error {
+	data, err := fs.ReadFile(files, File)
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		err = &fs.PathError{Op: strings.TrimSuffix(pe.Op, "at"), Path: name, Err: pe.Err}
+	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
@@ -64,11 +67,18 @@ type Pair struct{ Source, Sidecar bool }
 // Match both halves on the source name so that deletion of a source file
 // cannot hide its remaining sidecar. Only regular files count as either half.
 func (s Scope) Discover(root string) (map[string]Pair, error) {
-	if err := s.load(root); err != nil {
+	return s.discover(os.DirFS(root), root)
+}
+
+// DiscoverIn reads another file system, such as one that cannot leave a root.
+func (s Scope) DiscoverIn(files fs.FS) (map[string]Pair, error) { return s.discover(files, ".") }
+
+func (s Scope) discover(files fs.FS, root string) (map[string]Pair, error) {
+	if err := s.load(files, filepath.Join(root, File)); err != nil {
 		return nil, err
 	}
 	pairs := make(map[string]Pair)
-	err := fs.WalkDir(os.DirFS(root), ".", func(name string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

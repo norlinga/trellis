@@ -1,0 +1,48 @@
+@source-hash: "sha256:123a8c20b6d81b904cc5ba34777302b3259d90c501f7639b059e70f69ad2426b"
+@contract-hash: "sha256:1a8a22646c9ecb9614db637ea732d29acd089e3cd01d0fcf091ef5ca5f720245"
+@verification-hash: "sha256:f29ed693e04c0d1a7d9caafbb17f8df3c45fbbec7ce5b4aba8fa6353a715d89f"
+@reconciliation: "initial review: First review. Checked with random workspaces, links and unreadable files"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "check_test.go"
+@test: "../lsp/summary_test.go"
+@allow-many-consumes: "One inspection joins lint, policy, coverage and review for every caller."
+
+Feature: Workspace inspection
+  "Gathers every finding from one reading, so that the editor and the tools report the same facts."
+
+  Provides:
+    - evidence.Workspace.Inspect @source("symbol:Inspect")
+
+  Consumes:
+    - evidence.Workspace.snapshot
+    - evidence.Workspace.savedState
+    - evidence.Workspace.readContract
+    - evidence.Workspace.tests
+    - evidence.snapshot.ordered
+    - evidence.snapshot.coverage
+    - lint.NewFile
+    - lint.DefaultWith
+    - lint.Linter.AddPolicyRules
+    - lint.Linter.Lint
+    - lint.ParsePolicy
+    - lint.MergePolicies
+    - coverage.Scope.DiscoverIn
+
+  Invariants:
+    - What exists outside the root MUST NOT change the result
+    - A coverage scope MUST restrict review findings to its sources
+    - An invalid or unreadable coverage scope MUST be distinct from a missing one
+    - Findings MUST NOT contain absolute paths
+
+  Scenario (happy-path): Stale review
+    Given a source that changed after its review
+    When the workspace is inspected
+    Then a review finding names the contract
+
+  Scenario (negative): Linked policy
+    Given a policy file that is a link to a file outside the root
+    When the workspace is inspected
+    Then the policy is reported as unreadable and its content is not read

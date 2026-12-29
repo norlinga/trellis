@@ -1,7 +1,7 @@
-@source-hash: "sha256:9b44a74657d52b325739b90a2b292f334f73a199e384293aeea870c8b39fae3d"
-@contract-hash: "sha256:0c68395de92fe6ff44e197724aca89194a296d63480d213c0df755ed5f5531c2"
+@source-hash: "sha256:1ee5d13cd6272dc671c8d5f3f17fe6b0e6c64a3e18077935a0723d7db534096a"
+@contract-hash: "sha256:cf106356210ef55637c415869265739470507697448d5e83bb7c3cdca8331183"
 @verification-hash: "sha256:c1454d6fbd7e8ae50a3b61f3a48977994321dbe2d692af379451699d01310911"
-@reconciliation: "initial review: Checked diagnostic positions, rule registration, default thresholds and policy opt-in"
+@reconciliation: "updated contract: DefaultWith accepts a source check. Default is the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-10
@@ -23,6 +23,7 @@ Feature: Lint execution
     - lint.Rule @source("symbol:Rule")
     - lint.WorkspaceRule @source("symbol:WorkspaceRule")
     - lint.Linter @source("symbol:Linter")
+    - lint.DefaultWith @source("symbol:DefaultWith")
     - lint.Linter.AddRule @source("symbol:AddRule")
     - lint.Linter.AddWorkspaceRule @source("symbol:AddWorkspaceRule")
     - lint.New @source("symbol:New")

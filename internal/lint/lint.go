@@ -176,11 +176,14 @@ func PerFileLinter() *Linter {
 //
 // Policy rules are NOT registered here. To enable them, call
 // AddPolicyRules with a parsed Policy after construction.
-func Default() *Linter {
+func Default() *Linter { return DefaultWith(nil) }
+
+// DefaultWith is Default with another test for the existence of a source.
+func DefaultWith(exists func(path string) bool) *Linter {
 	l := PerFileLinter()
 	l.AddWorkspaceRule(NewBrokenLink())
 	l.AddWorkspaceRule(&DuplicateProvides{})
-	l.AddWorkspaceRule(&OrphanSourceFile{})
+	l.AddWorkspaceRule(&OrphanSourceFile{Exists: exists})
 	return l
 }
 

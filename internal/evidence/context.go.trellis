@@ -1,7 +1,7 @@
-@source-hash: "sha256:04b777d27067718fb2e3c6868929f35d1c35127629019da1de70f7f2c7886a28"
+@source-hash: "sha256:eb8c6607b883caa29e9e8af57a772ab96f5fa8370a5523a22e0f0c8f53c46108"
 @contract-hash: "sha256:3634f2aecc6b28a0b63145284d5b8594d94dc400151733a1c3620de74906da1c"
 @verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
-@reconciliation: "updated contract: Review now shares savedState. Context answers are the same"
+@reconciliation: "unchanged contract: Review details no longer contain the root path. The contract still holds"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
