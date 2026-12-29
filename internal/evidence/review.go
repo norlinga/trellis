@@ -19,6 +19,7 @@ type Review struct {
 	Tests           []string
 	Missing         string // the absent input, when it lies inside the root
 	Detail          string
+	Malformed       bool   // Detail describes the sidecar text itself
 	Raw             []byte // the sidecar bytes behind ID, nil if unavailable
 }
 
@@ -68,6 +69,8 @@ func SavedReview(root, path string) *Review {
 	state, err := fingerprint.InspectWithin(path, root)
 	if err != nil {
 		result := unavailable(err)
+		var malformed *fingerprint.MalformedError
+		result.Malformed = errors.As(err, &malformed)
 		// A first inspection can fail before we have a list of linked tests.
 		// Name the missing local input so that callers can watch for it.
 		var pe *os.PathError

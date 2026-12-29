@@ -180,7 +180,7 @@ func TestContextContainment(t *testing.T) {
 		t.Fatalf("symlinked contract was read: %+v", leaf)
 	}
 	c := inspect(t, w, "real/unit.go")
-	if c.Consumes[0].State != "unresolved" || len(c.Graph.Skipped) != 3 || c.Graph.Skipped[0].Path != "leaf.go.trellis" {
+	if c.Consumes[0].State != "unresolved" || len(c.Graph.Skipped) != 4 || c.Graph.Skipped[0].Path != "leaf.go.trellis" {
 		t.Fatalf("external provider joined the graph: %+v %+v", c.Consumes, c.Graph)
 	}
 	var states []string
@@ -288,6 +288,113 @@ func TestContextHidesOutsideNames(t *testing.T) {
 		c := inspect(t, w, "a.go")
 		if c.Review.Status != unreadable || c.Review.Detail == "" || strings.Contains(c.Review.Detail, dir) {
 			t.Fatalf("%s: %+v", test, c.Review)
+		}
+	}
+}
+
+func TestContextBesideFolder(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "pkg/x.go", "source")
+	write(t, root, "pkg.trellis", "Feature: P\n  \"P\"\n")
+	w := open(t, root)
+	c := inspect(t, w, "pkg.trellis")
+	if c.Contract.State != present || c.Source.State != unreadable || c.Review.Status != unreadable {
+		t.Fatalf("contract beside a folder: %+v", c)
+	}
+}
+
+// Every location outside the root must look the same, whatever exists there.
+func TestContextOutsideIsUniform(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "root")
+	write(t, dir, "away/file", "text")
+	write(t, dir, "away/shut/file", "text")
+	write(t, root, "a.go", "source")
+	link(t, filepath.Join(dir, "away"), filepath.Join(root, "l"))
+	link(t, filepath.Join(dir, "away/file"), filepath.Join(root, "to-file"))
+	link(t, filepath.Join(dir, "away/none"), filepath.Join(root, "to-none"))
+	link(t, "../away/shut/file", filepath.Join(root, "to-shut"))
+	link(t, "loop", filepath.Join(root, "loop"))
+	if err := os.Chmod(filepath.Join(dir, "away/shut"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "away/shut"), 0o755) })
+	w := open(t, root)
+	for _, name := range []string{"l/file/g/h", "l/none/g/h", "l/shut/g/h", "to-file/g", "to-none/g", "to-shut/g"} {
+		if _, err := w.Context(name); err == nil || err.Error() != name+" is outside the workspace root" {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if _, err := w.Context("loop/x.go"); err == nil {
+		t.Fatal("accepted a symlink loop")
+	}
+	links := []string{"l/file/g", "l/none/g", "l/shut/g", "l/file", "to-file", "to-none", "to-shut"}
+	write(t, root, "a.go.trellis", "@test: \""+strings.Join(links, "\"\n@test: \"")+"\"\nFeature: A\n  \"A\"\n")
+	c := inspect(t, w, "a.go")
+	for _, test := range c.Tests {
+		if test.State != outside || test.Detail != "" {
+			t.Fatalf("%+v", test)
+		}
+	}
+	for _, file := range c.Graph.Skipped {
+		if file.Detail != c.Graph.Skipped[0].Detail && file.Path != "loop" {
+			t.Fatalf("skipped entries differ: %+v", c.Graph.Skipped)
+		}
+	}
+	if len(c.Graph.Skipped) != 5 {
+		t.Fatalf("a folder link vanished: %+v", c.Graph.Skipped)
+	}
+}
+
+func TestContextReviewDetail(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.go", "source")
+	write(t, root, "a.go.trellis", "@source-hash: \"nonsense\"\n@test: \"gone.go\"\nFeature: A\n  \"A\"\n")
+	link(t, filepath.Join(root, "nothing.go"), filepath.Join(root, "broken_test.go"))
+	w := open(t, root)
+	if c := inspect(t, w, "a.go"); !strings.Contains(c.Review.Detail, "@source-hash") {
+		t.Fatalf("malformed fingerprint hidden by a missing test: %+v", c.Review)
+	}
+	write(t, root, "a.go.trellis", "@test: \"broken_test.go\"\nFeature: A\n  \"A\"\n")
+	if c := inspect(t, w, "a.go"); c.Tests[0].State != unreadable || !strings.Contains(c.Review.Detail, "broken_test.go") {
+		t.Fatalf("broken local link: %+v %+v", c.Tests, c.Review)
+	}
+}
+
+func TestContextLinksThroughParents(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "root")
+	write(t, root, "a.go", "source")
+	write(t, root, "b.go", "test")
+	write(t, root, "sub/x.go", "test")
+	write(t, root, "[...slug].tsx", "test")
+	write(t, dir, "away/yes/x.go", "text")
+	link(t, root, filepath.Join(dir, "alias"))
+	targets := []struct{ name, target, state string }{
+		{"missing", "gone/../b.go", unreadable},
+		{"file", "a.go/../b.go", unreadable},
+		{"slash", "b.go/", unreadable},
+		{"valid", "sub/../b.go", present},
+		{"aliased", filepath.Join(dir, "alias/b.go"), present},
+		{"aliased-dots", filepath.Join(dir, "alias") + "/[...slug].tsx", present},
+		{"aliased-parent", filepath.Join(dir, "alias") + "/sub/../b.go", present},
+		{"aliased-slash", filepath.Join(dir, "alias") + "/b.go/", unreadable},
+		{"alias-sibling", filepath.Join(dir, "alias-other/b.go"), outside},
+		{"out-yes", "../away/yes/../../root/b.go", outside},
+		{"out-no", "../away/no/../../root/b.go", outside},
+	}
+	for _, c := range targets {
+		link(t, c.target, filepath.Join(root, c.name))
+	}
+	w := open(t, filepath.Join(dir, "alias"))
+	for _, want := range targets {
+		write(t, root, "a.go.trellis", "@test: \""+want.name+"\"\nFeature: A\n  \"A\"\n")
+		c := inspect(t, w, "a.go")
+		if c.Tests[0].State != want.state {
+			t.Errorf("%s: %+v", want.name, c.Tests[0])
+		}
+		if (want.state == present) != (c.Review.ID != "") || (want.state == present) != (c.Review.Status == "untracked") {
+			t.Errorf("%s: review disagrees with the link: %+v", want.name, c.Review)
 		}
 	}
 }

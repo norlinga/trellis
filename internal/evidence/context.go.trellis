@@ -1,7 +1,7 @@
-@source-hash: "sha256:d068c6b8c0dfde31fd28dc27024d2fc93487a454476ebf2be7bd1ba38047b66a"
+@source-hash: "sha256:f6208512c788cd42b58030f93b7cdd96c572b2ff5f48310ec81ac206de0f7d7b"
 @contract-hash: "sha256:55e836b74fdc89a977ab5579dbe388e3d127b818abf1cae064d01d2f6cf385d6"
-@verification-hash: "sha256:2a4577e935e177d6fb0a39967c5fbff9c0a0e593a5c70b8787558b2d3044d22e"
-@reconciliation: "initial review: Context tests cover evidence states, containment, incomplete graphs and limits. An independent review's findings were fixed with tests."
+@verification-hash: "sha256:5f848444870bcdb0616876436ce7c9bdd9f9b6f6cf1bc9c62735ddc5086aa2a4"
+@reconciliation: "unchanged contract: Restores the stated containment and completeness rules. New tests cover each case and an independent reviewer found the final code clean."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

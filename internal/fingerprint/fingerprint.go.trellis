@@ -1,7 +1,7 @@
-@source-hash: "sha256:7c673ea883e616743f83b6b8807b789fead0407f37f1cb16aed4f6167b2958f3"
-@contract-hash: "sha256:daf8ffa8793871856180a52f150483f01660022a7cfc9063553567936cebf8ab"
+@source-hash: "sha256:1a1f277ec6d8c4f11f2531e6fcca51a81502035ca4d8226eb6f4b905a0d5477a"
+@contract-hash: "sha256:1bc989e5e89b0c8a5ef6eb38fa9cfab9dee3f6d9d874f709024699a4f2d0a00d"
 @verification-hash: "sha256:cc6c6d61998c37dfccd8a56a571f76e4f3e43cf72c231c6432131396e6600159"
-@reconciliation: "updated contract: TestReviewID verifies repeated reads, metadata changes and each saved input"
+@reconciliation: "updated contract: Malformed sidecars have their own error type. Messages and existing tests are unchanged."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -26,6 +26,7 @@ Feature: Review fingerprints
   Invariants:
     - Administrative review metadata MUST NOT change the contract digest
     - ReviewID MUST identify the raw sidecar including administrative metadata and all inspected digests across repeated reads
+    - Errors in the sidecar text MUST be distinguishable from unreadable sources and tests
     - SameInputs MUST compare all three current digests across inspections
     - Verification MUST include every test link in source order
     - A test link MUST resolve inside the inspection root

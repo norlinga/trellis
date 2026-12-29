@@ -80,7 +80,7 @@ type SavedState struct {
 
 type Coverage struct {
 	Contracts      int    `json:"contracts" jsonschema:"contracts searched for providers and consumers"`
-	Skipped        []File `json:"skipped" jsonschema:"contracts and folders that could not be searched, so their dependencies are unknown. Hidden folders are never searched and are not listed"`
+	Skipped        []File `json:"skipped" jsonschema:"contracts and folders that could not be searched, and links that leave the root, so their dependencies are unknown. Hidden folders are never searched and are not listed"`
 	SkippedOmitted int    `json:"skipped_omitted"`
 }
 
@@ -129,24 +129,56 @@ func isWithin(root, path string) bool {
 	return err == nil && filepath.IsLocal(rel)
 }
 
-// resolveParents follows symlinks in every existing parent of path but not
-// in the final name. Parents that do not exist keep their spelling.
-func resolveParents(path string) (string, error) {
-	tail := filepath.Base(path)
-	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
-		resolved, err := filepath.EvalSymlinks(dir)
-		if err == nil {
-			return filepath.Join(resolved, tail), nil
+// locate finds where a path under the root really points, following every
+// symlink, including broken ones. It stops where a link leaves the root, even
+// if the link later returns, because looking further would reveal what exists
+// outside. Check the location against the root before looking at err.
+func (w *Workspace) locate(path string) (string, error) {
+	separator := string(filepath.Separator)
+	resolved := filepath.VolumeName(path) + separator
+	pending := strings.Split(strings.TrimPrefix(path, filepath.VolumeName(path)), separator)
+	for links := 0; len(pending) > 0; {
+		name := pending[0]
+		pending = pending[1:]
+		if name == "" || name == "." {
+			continue
 		}
-		if !os.IsNotExist(err) || dir == filepath.Dir(dir) {
-			return "", err
+		next := filepath.Join(resolved, name)
+		if !isWithin(w.root, next) && !isWithin(next, w.root) {
+			return next, nil
 		}
-		// A dangling link has an unknown target, so refuse to look past it.
-		if _, err := os.Lstat(dir); err == nil {
-			return "", fmt.Errorf("%s: broken symbolic link", filepath.Base(dir))
+		info, err := os.Lstat(next)
+		if os.IsNotExist(err) && !slices.Contains(pending, "..") {
+			return filepath.Join(append([]string{next}, pending...)...), nil
 		}
-		tail = filepath.Join(filepath.Base(dir), tail)
+		if err != nil {
+			return next, err
+		}
+		if info.Mode()&fs.ModeSymlink == 0 {
+			if !info.IsDir() && len(pending) > 0 {
+				return next, errors.New("expected a folder")
+			}
+			resolved = next
+			continue
+		}
+		target, err := os.Readlink(next)
+		if links++; err == nil && links > 100 {
+			err = errors.New("too many symbolic links")
+		}
+		if err != nil {
+			return next, err
+		}
+		if filepath.IsAbs(target) {
+			// Links may spell the root the way the operator did.
+			if rest, ok := strings.CutPrefix(target, w.given); ok && (rest == "" || os.IsPathSeparator(rest[0])) {
+				target = w.root + rest
+			}
+			resolved = filepath.VolumeName(target) + separator
+			target = strings.TrimPrefix(target, filepath.VolumeName(target))
+		}
+		pending = append(strings.Split(target, separator), pending...)
 	}
+	return resolved, nil
 }
 
 // sidecarPath accepts a source or sidecar name and returns its real location.
@@ -165,15 +197,20 @@ func (w *Workspace) sidecarPath(name string) (string, error) {
 		return "", fmt.Errorf("%s is outside the workspace root", name)
 	}
 	path := filepath.Join(w.root, name)
-	resolved, err := resolveParents(strings.TrimSuffix(path, ".trellis") + ".trellis")
+	sidecar := strings.TrimSuffix(path, ".trellis") + ".trellis"
+	parent, err := w.locate(filepath.Dir(sidecar))
+	if !isWithin(w.root, parent) {
+		return "", fmt.Errorf("%s is outside the workspace root", name)
+	}
 	if err != nil {
 		return "", fmt.Errorf("%s cannot be resolved inside the workspace root", name)
 	}
-	if !isWithin(w.root, resolved) {
-		return "", fmt.Errorf("%s is outside the workspace root", name)
-	}
+	resolved := filepath.Join(parent, filepath.Base(sidecar))
 	if !InScope(w.root, resolved) {
 		return "", fmt.Errorf("%s is in a hidden directory, which Trellis does not inspect", name)
+	}
+	if _, err := os.Lstat(resolved); err == nil {
+		return resolved, nil // a contract may sit beside a folder of the same name
 	}
 	if info, err := os.Lstat(graph.SourcePathFor(resolved)); err == nil && info.IsDir() {
 		return "", fmt.Errorf("%s is a directory, name one source or contract", name)
@@ -237,22 +274,19 @@ func (w *Workspace) test(sidecar, link string) Test {
 		return t
 	}
 	t.Path = w.rel(path)
-	resolved, err := resolveParents(path)
+	resolved, err := w.locate(path)
+	if !isWithin(w.root, resolved) {
+		return t
+	}
 	if err != nil {
 		t.State, t.Detail = unreadable, "cannot resolve the linked path"
 		return t
 	}
-	if !isWithin(w.root, resolved) {
-		return t
-	}
-	// Fingerprints accept a linked test that is itself a local symlink.
-	if real, err := filepath.EvalSymlinks(resolved); err == nil {
-		if !isWithin(w.root, real) {
-			return t
+	if t.State, t.Detail = fileState(resolved); t.State == missing {
+		if _, err := os.Lstat(path); err == nil {
+			t.State, t.Detail = unreadable, "broken symbolic link"
 		}
-		resolved = real
 	}
-	t.State, t.Detail = fileState(resolved)
 	return t
 }
 
@@ -279,9 +313,18 @@ func (w *Workspace) peers(target string) ([]*graph.Sidecar, []File, error) {
 		}
 		if !strings.HasSuffix(path, ".trellis") {
 			if entry.Type()&fs.ModeSymlink != 0 && !strings.HasPrefix(entry.Name(), ".") {
-				if info, err := os.Stat(path); err == nil && info.IsDir() {
-					linked = append(linked, File{Path: w.rel(path), State: unreadable, Detail: "symbolic link to a folder, not followed"})
+				file := File{Path: w.rel(path), State: unreadable}
+				real, err := w.locate(path)
+				if !isWithin(w.root, real) {
+					file.Detail = "symbolic link outside the workspace, not followed"
+				} else if err != nil {
+					file.Detail = "symbolic link that cannot be resolved"
+				} else if info, err := os.Lstat(real); err == nil && info.IsDir() {
+					file.Detail = "symbolic link to a folder, not followed"
+				} else {
+					return nil
 				}
+				linked = append(linked, file)
 			}
 			return nil
 		}
@@ -373,34 +416,33 @@ func (w *Workspace) Context(name string) (*Context, error) {
 		w.dependencies(c, graph.Build(peers), target)
 	}
 
-	review := SavedReview(w.root, path)
-	if review == nil {
-		switch c.Contract.State {
-		case missing:
-			c.Review.Status = missing
-		case unreadable: // a symlink that is broken or leaves the root
-			c.Review = SavedState{Status: unreadable, Detail: c.Contract.Detail}
-		default:
-			return nil, errors.New("files changed during inspection, retry")
-		}
+	switch c.Contract.State {
+	case missing:
+		c.Review.Status = missing
+		return c, nil
+	case unreadable: // no exact text for a review ID to describe
+		c.Review = SavedState{Status: unreadable, Detail: "the contract is unavailable"}
 		return c, nil
 	}
+	review := SavedReview(w.root, path)
 	// The text, handles and review ID must describe the same saved bytes.
-	if c.Contract.State == missing || (review.Raw != nil && raw != nil && !bytes.Equal(review.Raw, raw)) {
+	if review == nil || (review.Raw != nil && !bytes.Equal(review.Raw, raw)) {
 		return nil, errors.New("files changed during inspection, retry")
 	}
 	c.Review = SavedState{Status: review.Status, ID: review.ID, ContractChanged: review.ContractChanged, Detail: c.problem(review)}
+	// Fingerprints follow a link that leaves the root and returns. Reporting
+	// that result would reveal what the link passed through.
+	if !review.Malformed && slices.ContainsFunc(c.Tests, func(t Test) bool { return t.State == outside }) {
+		c.Review = SavedState{Status: unreadable, Detail: "a linked test is outside the workspace root"}
+	}
 	return c, nil
 }
 
 // problem explains an unavailable review from evidence already in the answer.
 // Raw file errors can name paths outside the root.
 func (c *Context) problem(review *Review) string {
-	if review.Status != unreadable {
+	if review.Status != unreadable || review.Malformed {
 		return review.Detail
-	}
-	if c.Contract.State != present {
-		return "the contract is " + c.Contract.State
 	}
 	if c.Source.State != present {
 		return "the source is " + c.Source.State
@@ -410,7 +452,7 @@ func (c *Context) problem(review *Review) string {
 			return fmt.Sprintf("linked test %q is %s", test.Link, test.State)
 		}
 	}
-	return review.Detail
+	return "a saved input could not be read, retry"
 }
 
 func (w *Workspace) dependencies(c *Context, g *graph.Graph, target *graph.Sidecar) {

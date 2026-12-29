@@ -57,6 +57,16 @@ func fileDigest(path string) (string, error) {
 	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
 }
 
+// MalformedError reports a sidecar whose own text cannot be inspected, as
+// opposed to a source or test that could not be read.
+type MalformedError struct {
+	Path string
+	Err  error
+}
+
+func (e *MalformedError) Error() string { return fmt.Sprintf("%s: %v", e.Path, e.Err) }
+func (e *MalformedError) Unwrap() error { return e.Err }
+
 // InspectWithin accepts test links relative to the sidecar inside root.
 func InspectWithin(path, root string) (*State, error) {
 	if !strings.HasSuffix(path, ".trellis") {
@@ -75,7 +85,7 @@ func InspectWithin(path, root string) (*State, error) {
 	}
 	s := &State{Path: path, Raw: raw, stored: map[string]string{}, current: map[string]string{}, values: map[string]span{}}
 	if err = s.parse(); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, &MalformedError{Path: path, Err: err}
 	}
 	s.current[source], err = fileDigest(strings.TrimSuffix(path, ".trellis"))
 	if err != nil {

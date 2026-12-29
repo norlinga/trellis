@@ -1,7 +1,7 @@
-@source-hash: "sha256:dd846a2dec57830d7c29fe2bd33689d9326f3797ca1b66fbd9442c2dd4841077"
+@source-hash: "sha256:553672a567586d80535729ded8c874026ba1ec39eea7036811b962b557a9becd"
 @contract-hash: "sha256:0d2a1ad282f0ed376e9968fedc53406afad5d8e320fc2eecfb9def6f30808c39"
-@verification-hash: "sha256:1fbc90e95ebac581538cd0530ed4148437424db44b7fa213ff69456770d8aea1"
-@reconciliation: "initial review: Logic moved unchanged from the language server. Its review tests and both editor smoke tests pass."
+@verification-hash: "sha256:8442c4ae6fb43e3b50eb8dfad03072b00d9d8925a32c7ce385dd6d796bba0af4"
+@reconciliation: "unchanged contract: Marks malformed sidecars separately. Editor review tests pass unchanged."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
