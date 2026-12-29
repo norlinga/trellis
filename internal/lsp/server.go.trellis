@@ -1,7 +1,7 @@
-@source-hash: "sha256:bb63a8349e617d74c30f30d336288649252e3f4c03e43a9c7c2c661554a811ee"
+@source-hash: "sha256:c9032d0bac3697a7794e00f4a3ce9e4da04ca2bc9b970f30653a1298954be724"
 @contract-hash: "sha256:95a9578d12aeef81ad95eb0ccfe5789fb63f8ae66b7939d81b4185d355b017ba"
 @verification-hash: "sha256:21c106fd4fa4eefa01f3c448ab82ae33a8c0aad48fa65840bf935c832c210538"
-@reconciliation: "updated contract: Both hosts retrieved workspace and saved pair results through the registered handler."
+@reconciliation: "unchanged contract: Only the advertised version changed. Both hosts exercised review and navigation requests."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28

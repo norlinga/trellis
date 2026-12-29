@@ -57,7 +57,7 @@ func TestReviewRequest(t *testing.T) {
 	write(source, "source")
 	write(path, "@test: \"test one.go\"\n@test: \"second.go\"\n"+fixtureSrc)
 	write(first, "one")
-	if r := request(path); r == nil || r.Status != "unavailable" || r.Detail == "" || r.Tests == nil || r.Missing != pathToURI(second) {
+	if r := request(path); r == nil || r.Status != "unavailable" || r.ReviewID != "" || r.Detail == "" || r.Tests == nil || r.Missing != pathToURI(second) {
 		t.Fatalf("missing test: %+v", r)
 	}
 	write(second, "two")
@@ -67,6 +67,9 @@ func TestReviewRequest(t *testing.T) {
 	state, err := fingerprint.InspectWithin(path, root)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if r := request(path); r == nil || r.ReviewID == "" || r.ReviewID != state.ReviewID() {
+		t.Fatalf("missing or mismatched review ID: %+v", r)
 	}
 	baseline, err := state.Render("initial review")
 	if err != nil {

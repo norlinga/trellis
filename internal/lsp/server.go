@@ -102,7 +102,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	if root := rootPathFromInitialize(params); root != "" {
 		_ = s.workspace.load(root)
 	}
-	version := "0.5.0"
+	version := "0.6.0"
 	return protocol.InitializeResult{
 		Capabilities: caps,
 		ServerInfo: &protocol.InitializeResultServerInfo{

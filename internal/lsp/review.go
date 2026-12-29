@@ -19,10 +19,11 @@ type reviewHandler struct {
 }
 
 type reviewStatus struct {
-	Status  string   `json:"status"`
-	Tests   []string `json:"tests"`
-	Missing string   `json:"missing,omitempty"`
-	Detail  string   `json:"detail,omitempty"`
+	ReviewID string   `json:"reviewID,omitempty"`
+	Status   string   `json:"status"`
+	Tests    []string `json:"tests"`
+	Missing  string   `json:"missing,omitempty"`
+	Detail   string   `json:"detail,omitempty"`
 }
 
 func (h *reviewHandler) Handle(ctx *glsp.Context) (any, bool, bool, error) {
@@ -95,7 +96,7 @@ func savedReview(root, path string) *reviewStatus {
 		}
 		return result
 	}
-	result := &reviewStatus{Status: state.Status(), Tests: make([]string, 0, len(state.Tests))}
+	result := &reviewStatus{Status: state.Status(), ReviewID: state.ReviewID(), Tests: make([]string, 0, len(state.Tests))}
 	for _, test := range state.Tests {
 		result.Tests = append(result.Tests, pathToURI(filepath.Join(filepath.Dir(path), test)))
 	}

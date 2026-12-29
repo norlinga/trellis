@@ -15,7 +15,7 @@ import (
 
 func newReconcileCmd() *cobra.Command {
 	var check, require, initial, updated, unchanged bool
-	var reason string
+	var reason, expected string
 	cmd := &cobra.Command{
 		Use: "reconcile [path]", Short: "Check review fingerprints or record one explicit review",
 		Args: cobra.MaximumNArgs(1),
@@ -27,6 +27,10 @@ func newReconcileCmd() *cobra.Command {
 			write := initial || updated || unchanged
 			if write && (check || require) {
 				return errors.New("check mode cannot record a review")
+			}
+			guarded := cmd.Flags().Changed("expect-review")
+			if guarded && !write {
+				return errors.New("--expect-review requires a review decision")
 			}
 			if !write && reason != "" {
 				return errors.New("choose a review decision with --reason")
@@ -89,6 +93,9 @@ func newReconcileCmd() *cobra.Command {
 				}
 				return nil
 			}
+			if guarded && expected != s.ReviewID() {
+				return errors.New("review inputs changed, inspect the saved files again")
+			}
 			if strings.TrimSpace(reason) == "" {
 				return errors.New("supply --reason to record the review")
 			}
@@ -123,6 +130,7 @@ func newReconcileCmd() *cobra.Command {
 	f.BoolVar(&initial, "init", false, "record the first review")
 	f.BoolVar(&updated, "updated-contract", false, "acknowledge a changed contract")
 	f.BoolVar(&unchanged, "unchanged-contract", false, "acknowledge changes that preserve the contract")
+	f.StringVar(&expected, "expect-review", "", "record only if the inspected review ID still matches")
 	f.StringVar(&reason, "reason", "", "explain the review decision")
 	cmd.MarkFlagsMutuallyExclusive("init", "updated-contract", "unchanged-contract")
 	return cmd

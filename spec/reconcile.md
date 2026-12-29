@@ -16,6 +16,12 @@ Supply the source or its sidecar. The command writes one sidecar per
 decision. Use a single line without double quotes for the reason.
 The latest decision replaces the previous note. Git retains earlier notes.
 
+Editor integrations can pass `--expect-review <id>` with a decision.
+Use the opaque `reviewID` returned by `trellis/reviewStatus` when opening
+the review. The command rejects a stale ID even if only the sidecar's
+administrative metadata changed. This guard is optional for CLI use and
+applies only to writes. It is independent of the Git comparison base.
+
 - Without a decision the command only checks files. A directory check uses
   the selected directory as the boundary for test links. A single file uses
   the current directory or, for a file outside it, the sidecar directory.

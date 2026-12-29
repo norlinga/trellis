@@ -1,7 +1,7 @@
-@source-hash: "sha256:8278f82f1ea52780aa9e062c0da266799f7188c3c3d518641dc59e7778ddc706"
-@contract-hash: "sha256:cf63e86cccd3086b83817a7a894452469bc1d945ecd936e06172d70b1d0d23e1"
-@verification-hash: "sha256:da1585e2c34762204d8ed8131007dc38a32e4450f88fc4dfd6d885ac1ce971a2"
-@reconciliation: "updated contract: Verified repeated links remain ordered, review metadata round trips and verification drift is detected by TestIndependentChanges"
+@source-hash: "sha256:7c673ea883e616743f83b6b8807b789fead0407f37f1cb16aed4f6167b2958f3"
+@contract-hash: "sha256:daf8ffa8793871856180a52f150483f01660022a7cfc9063553567936cebf8ab"
+@verification-hash: "sha256:cc6c6d61998c37dfccd8a56a571f76e4f3e43cf72c231c6432131396e6600159"
+@reconciliation: "updated contract: TestReviewID verifies repeated reads, metadata changes and each saved input"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -15,6 +15,7 @@ Feature: Review fingerprints
     - fingerprint.InspectWithin @source("symbol:InspectWithin")
     - fingerprint.State.SameInputs @source("symbol:SameInputs")
     - fingerprint.State.ContractChanged @source("symbol:ContractChanged")
+    - fingerprint.State.ReviewID @source("symbol:ReviewID")
     - fingerprint.State.Status @source("symbol:Status")
     - fingerprint.State.Render @source("symbol:Render")
 
@@ -24,6 +25,7 @@ Feature: Review fingerprints
 
   Invariants:
     - Administrative review metadata MUST NOT change the contract digest
+    - ReviewID MUST identify the raw sidecar including administrative metadata and all inspected digests across repeated reads
     - SameInputs MUST compare all three current digests across inspections
     - Verification MUST include every test link in source order
     - A test link MUST resolve inside the inspection root

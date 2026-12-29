@@ -70,3 +70,40 @@ func TestIndependentChanges(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewID(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "example")
+	id := func() string {
+		t.Helper()
+		state, err := InspectWithin(path+".trellis", dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return state.ReviewID()
+	}
+	raw := "@test: \"example_test\"\nFeature: A\n  \"Terms\"\n"
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(path, "source")
+	write(path+"_test", "test")
+	seen := map[string]bool{}
+	for _, change := range []struct{ name, text string }{
+		{path + ".trellis", raw},
+		{path + "_test", "changed test"},
+		{path, "changed source"},
+		{path + ".trellis", "@reviewed: 2026-12-28\n" + raw},
+		{path + ".trellis", strings.Replace(raw, "Terms", "New terms", 1)},
+	} {
+		write(change.name, change.text)
+		got := id()
+		if got == "" || seen[got] || got != id() {
+			t.Fatalf("expected distinct stable ID after %q", change.text)
+		}
+		seen[got] = true
+	}
+}

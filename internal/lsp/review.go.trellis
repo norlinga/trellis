@@ -1,7 +1,8 @@
-@source-hash: "sha256:f5b1edd48f2eecba716216296d521a14169839c4f7a6d63c52e43e01f5f25e42"
-@contract-hash: "sha256:45bac4505908fc24ff4a82ed9a70aed7d57d404067abf3f6232dab09e21d1c8b"
-@verification-hash: "sha256:18cc6123669f2160bea38a676141e0a1aa4748283822ae427b54f4a8cd24354c"
-@reconciliation: "updated contract: Both editor hosts requested summaries from the initialized root and retained individual review checks."
+@source-hash: "sha256:a628121c5b538ba4d4a19bc2528ce00a778617ba530b691b064c5c87d39f560f"
+@contract-hash: "sha256:07d045507a6f2d2dc5c57126f4f6b619f565099796a4b4104342af89bd240603"
+@verification-hash: "sha256:3e55e8999ab260899e2951eb6f028b404b172540a7d07bf2ba6a930dda1e152f"
+@reconciliation: "updated contract: TestReviewRequest verifies the inspected review ID and omission on unavailable inputs"
+@allow-many-consumes: "The editor request handler combines saved review evidence with workspace summaries."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -17,6 +18,7 @@ Feature: Saved review status
   Consumes:
     - fingerprint.InspectWithin
     - fingerprint.State.Status
+    - fingerprint.State.ReviewID
     - lsp.pathToURI
     - lsp.summarize
 
@@ -25,6 +27,7 @@ Feature: Saved review status
     - trellis/workspaceSummary MUST inspect the initialized workspace without accepting a caller-supplied root
     - A missing sidecar or a path outside the workspace MUST return null
     - A successful response MUST preserve fingerprint status and linked test order
+    - Only successful review inspections MUST expose a reviewID for the saved evidence
     - Inspection failures MUST return unavailable with a detail message
     - A missing input inside the workspace MUST identify the local path to watch for recovery
     - Review requests MUST NOT modify files or acknowledge reconciliation

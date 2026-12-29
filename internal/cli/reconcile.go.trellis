@@ -1,7 +1,7 @@
-@source-hash: "sha256:004062e21db053d101f97c6888ffd22fdffdbdae4058b9b95a3e8ca429feb9a7"
-@contract-hash: "sha256:640080870a3a0607dca8f1d6bd9a3f78f8b4a23320fb653e207045240aaf61d7"
-@verification-hash: "sha256:098732929c3db082e28f6709b76376909e79be25da98eb77f96dc568d26f0648"
-@reconciliation: "updated contract: Checked review decisions, input reinspection and untracked behavior"
+@source-hash: "sha256:1277b913eac3010d6a121de578a686dabf164900a11abb5ce28e564de7a1b3ee"
+@contract-hash: "sha256:48290f1df1e4f74772abfbacb79b7539043839eb851faa10bd42fbd7471c7bda"
+@verification-hash: "sha256:45c016cfc5cb6f4535997fe2b729422b0977ab5be4048a13da4d8f369ea47cea"
+@reconciliation: "updated contract: TestReconcileExpectedReview covers fresh and stale review IDs, metadata edits and empty guards without unintended writes"
 @allow-many-consumes: "The review command discovers sidecars, checks all review inputs, and writes only a consistent decision."
 @owner: TrellisProject
 @stability: experimental
@@ -22,11 +22,13 @@ Feature: Reconcile reviewed files
     - fingerprint.InspectWithin
     - fingerprint.State.Render
     - fingerprint.State.Status
+    - fingerprint.State.ReviewID
 
   Invariants:
     - Check mode MUST never modify a file
     - Checks MUST fail on drift or missing inputs and reject untracked units only with --require
     - A write MUST stop if a second inspection sees different inputs
+    - A write with --expect-review MUST reject a different saved review ID before staging any change
     - Each write MUST record a reason for one specific contract
     - A changed contract MUST NOT be acknowledged as unchanged
 

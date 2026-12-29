@@ -164,6 +164,15 @@ func (s *State) parse() error {
 	return nil
 }
 
+// ReviewID identifies exactly what a reviewer inspected, including metadata
+// omitted from the contract digest. Exclude paths so the editor and CLI can
+// inspect the same file by absolute and relative names.
+func (s *State) ReviewID() string {
+	return digest([]byte(strings.Join([]string{
+		digest(s.Raw), s.current[source], s.current[contract], s.current[verification],
+	}, "\n")))
+}
+
 func (s *State) ContractChanged() bool {
 	return s.stored[contract] != "" && s.stored[contract] != s.current[contract]
 }

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/norlinga/trellis/internal/fingerprint"
 )
 
 func TestReviewDecisions(t *testing.T) {
@@ -64,4 +66,47 @@ func TestReviewDecisions(t *testing.T) {
 		t.Fatal(err)
 	}
 	review(false, dir)
+}
+
+func TestReconcileExpectedReview(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "a.go")
+	side := source + ".trellis"
+	writeFile(t, source, "first")
+	writeFile(t, side, "Feature: A\n  \"Terms\"\n")
+	inspect := func() *fingerprint.State {
+		t.Helper()
+		state, err := fingerprint.InspectWithin(side, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return state
+	}
+	id := inspect().ReviewID()
+	if _, _, err := run(t, "reconcile", source, "--check", "--expect-review", id); err == nil {
+		t.Fatal("accepted guard without write decision")
+	}
+	if _, _, err := run(t, "reconcile", source, "--init", "--reason", "first review", "--expect-review", id); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, source, "second")
+	reviewed := inspect()
+	for _, change := range []string{"metadata", "source", "empty"} {
+		expected := reviewed.ReviewID()
+		writeFile(t, side, string(reviewed.Raw))
+		writeFile(t, source, "second")
+		switch change {
+		case "metadata":
+			writeFile(t, side, strings.Replace(string(reviewed.Raw), "first review", "another review", 1))
+		case "source":
+			writeFile(t, source, "third")
+		case "empty":
+			expected = ""
+		}
+		before := inspect().ReviewID()
+		_, _, err := run(t, "reconcile", source, "--unchanged-contract", "--reason", "private refactor", "--expect-review", expected)
+		if err == nil || !strings.Contains(err.Error(), "review inputs changed") || before != inspect().ReviewID() {
+			t.Fatalf("%s: expected guard to reject without writing, got %v", change, err)
+		}
+	}
 }
