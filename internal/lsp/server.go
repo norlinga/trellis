@@ -72,7 +72,7 @@ func (s *Server) Run() error {
 		WorkspaceDidChangeWatchedFiles: s.didChangeWatchedFiles,
 		SetTrace:                       s.setTrace,
 	}
-	srv := server.NewServer(handler, ServerName, false)
+	srv := server.NewServer(&reviewHandler{Handler: handler, server: s}, ServerName, false)
 	return srv.RunStdio()
 }
 
@@ -102,7 +102,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	if root := rootPathFromInitialize(params); root != "" {
 		_ = s.workspace.load(root)
 	}
-	version := "0.3.0"
+	version := "0.4.0"
 	return protocol.InitializeResult{
 		Capabilities: caps,
 		ServerInfo: &protocol.InitializeResultServerInfo{

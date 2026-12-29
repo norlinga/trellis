@@ -1,7 +1,7 @@
-@source-hash: "sha256:24e92b2e877660cb204ffd6bff822ac333c9c1e7fb30f2ba44a48db485c87b05"
-@contract-hash: "sha256:d7644ba8853030210755f0e763c19b854baa6ffc263c5a2553c4e6d3b684bc43"
+@source-hash: "sha256:cc9c1ad070f5db6a6b37bc9947b4c8d0606bb020014cfee54ccaa96f618a0a2d"
+@contract-hash: "sha256:d6923b3ac8afb9bcb6de25006ac0a69965cd6bad62c1889508600654fe70fc85"
 @verification-hash: "sha256:21c106fd4fa4eefa01f3c448ab82ae33a8c0aad48fa65840bf935c832c210538"
-@reconciliation: "updated contract: Both editor hosts resolved source and test links and refreshed workspace diagnostics on provider creation and deletion."
+@reconciliation: "updated contract: Both editor hosts fetched saved review state alongside standard navigation requests."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -29,9 +29,11 @@ Feature: Trellis language server
     - lsp.Server.implementation
     - lsp.Server.documentLinks
     - lsp.workspace.diagnostics
+    - lsp.reviewHandler.Handle
 
   Invariants:
     - Initialization MUST advertise full synchronization, hover, definition, references, implementation and document links
+    - The server MUST route trellis/reviewStatus to read-only review inspection alongside standard LSP requests
     - The server MUST lint the tracked text on open, full changes and save
     - Updates to open or watched documents MUST refresh dependency findings in all open sidecars
     - Saves and watched file events MUST refresh the disk index without replacing unsaved buffers
