@@ -1,7 +1,7 @@
-@source-hash: "sha256:754efd2101d0d1ed1075d62961367eeffd5c5b5f43fb90f2fde598bd5e61eeef"
-@contract-hash: "sha256:5ab7471fb563b0f00845e49baeaf5de34c8d2d3918f2d941e56d360ac8f2e4d9"
+@source-hash: "sha256:5b9b1b3cfc14cb5d7a8cdb7945664a4ca49c8bdf5f0ccd9c4c85fd99ef37d316"
+@contract-hash: "sha256:4a9fae9e6052176a59b8ed11e36f85aea3674a91d379230d6f8d1ae202535036"
 @verification-hash: "sha256:c503e458853a85e9b03e236de19362d964d40fe5d825b0f5cc354cbad559248c"
-@reconciliation: "initial review: Checked fresh command registration and suppression of usage on errors"
+@reconciliation: "updated contract: Registers the MCP command. Command tests pass."
 @owner: TrellisProject
 @allow-many-consumes: "The root registers each independent command and delegates execution."
 @stability: stable
@@ -19,6 +19,7 @@ Feature: CLI Root Command
   Consumes:
     - cli.newLintCmd
     - cli.newLspCmd
+    - cli.newMcpCmd
     - cli.newGraphCmd
     - cli.newLocateCmd
     - cli.newReconcileCmd

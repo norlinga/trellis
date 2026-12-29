@@ -1,0 +1,40 @@
+@source-hash: "sha256:e5cf42469d997bd0e661c49b823de8d84eb132ae6d9a350edc9df75871703757"
+@contract-hash: "sha256:0c6bae3225021ffe566cde40a766f183a2053ce1a14ba600f8cb1f93bcb2da22"
+@verification-hash: "sha256:b615480f65cf847c4ab950e3bfe76d1ee55c7f15160381ca2acaaf2b31e5e6a2"
+@reconciliation: "initial review: A real stdio client initialized, listed the tool, called it and recovered from rejected paths."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../cli/mcp_test.go"
+
+Feature: MCP server
+  "Offers saved Trellis evidence as read-only tools for agents."
+
+  Provides:
+    - mcp.New @source("symbol:New")
+    - mcp.trellis_context @source("symbol:New") -> tool trellis_context(path)
+
+  Consumes:
+    - evidence.Open
+    - evidence.Workspace.Context
+
+  Invariants:
+    - Every tool MUST be read-only and declare it
+    - The workspace root MUST come from the operator and never from a request
+    - Rejected paths and failed inspections MUST return tool errors and keep the session open
+    - Descriptions MUST state that empty results can mean incomplete evidence and that test links do not imply passing
+
+  OutOfScope:
+    - Reconciliation writes
+    - Graph and review rules, which belong to the evidence package
+
+  Scenario (happy-path): Discover and call
+    Given an initialized client
+    When it lists tools and requests the context of a source
+    Then it receives structured evidence matching the declared output schema
+
+  Scenario (negative): Escaping path
+    Given an initialized client
+    When it requests a path outside the root
+    Then the call fails and later calls still succeed

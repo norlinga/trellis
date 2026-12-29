@@ -12,7 +12,7 @@ See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 | 0.4 | Shipped saved review indicators and Go symbol navigation |
 | 0.5 | Shipped native workspace sidebar for review, dependencies, policy, coverage and contract browsing |
 | 0.6 | Shipped guided review with a Git base, linked evidence and explicit reconciliation decisions |
-| 0.7 | Proposed local read-only MCP using the same workspace operations |
+| 0.7 | In progress. [Local read-only MCP](mcp.md) with `trellis_context`. Impact and review tools remain proposed |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence
 from unsaved edits and never infer that tests passed. Keep distribution local.

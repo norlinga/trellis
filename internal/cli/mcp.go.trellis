@@ -1,0 +1,34 @@
+@source-hash: "sha256:d129b2e86a49a06f0d8c12b772dfc65aed403b16eae39772a7ae5a31f4afdcca"
+@contract-hash: "sha256:5ab36caa40fd87f82176a24b2feb4c0bafd6430c169c956c55608d0ad24e9161"
+@verification-hash: "sha256:d35aaeb01ce4869cdb199b0bfd868965980da2321c8862abd3a677449baacc25"
+@reconciliation: "initial review: Process tests cover the required root, clean stdout, client close and SIGTERM."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "mcp_test.go"
+
+Feature: MCP command
+  "Serves one explicit workspace to an agent over standard input and output."
+
+  Provides:
+    - cli.newMcpCmd @source("symbol:newMcpCmd")
+    - cli.mcp @source("symbol:newMcpCmd") -> trellis mcp --root <directory>
+
+  Consumes:
+    - mcp.New
+
+  Invariants:
+    - The command MUST require --root and reject a root that is not a directory before serving
+    - Standard output MUST carry only protocol messages
+    - Client disconnection, SIGINT and SIGTERM MUST end the process without an error
+
+  Scenario (happy-path): Agent session
+    Given an agent starts trellis mcp with a workspace root
+    When it closes the connection
+    Then the process exits successfully
+
+  Scenario (negative): Missing root
+    Given no --root
+    When the command starts
+    Then it fails on standard error and leaves standard output empty

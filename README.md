@@ -28,6 +28,7 @@ consumers and flags files that have changed since their last review.
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
 | Language server (`trellis lsp`) | v0.6 — workspace summaries, saved review status, dependency diagnostics, hover, references, definitions, implementations and test links |
 | Editor integrations (`editors/`) | Neovim + VS Code/Cursor (extension v0.6) |
+| MCP server (`trellis mcp`) | Experimental, 0.7 in progress — one read-only tool, [`trellis_context`](docs/mcp.md) |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 
@@ -65,7 +66,7 @@ targets.
 
 ### Build and install the binary
 
-Requires Go 1.23+, a C compiler for cgo and the sibling grammar checkout
+Requires Go 1.25+, a C compiler for cgo and the sibling grammar checkout
 referenced by the local replacement in `go.mod`.
 
 ```sh
@@ -168,6 +169,8 @@ trellis/
     parser/             # tree-sitter binding wrapper; everything Trellis-aware goes through this
     graph/              # Provides:/Consumes: graph builder + queries
     lint/               # rule definitions, workspace loader, policy pack consumer
+    evidence/           # shared read-only queries for the editor and agents
+    mcp/                # Model Context Protocol adapter
     lsp/                # Language Server (diagnostics, hover, definition)
   docs/                 # philosophy and adoption guide
   examples/review/      # executable review walkthrough
@@ -207,6 +210,7 @@ Plus `*.trellis` sidecars co-located with source files throughout
 | [`trellis coverage [directory] --check`](spec/coverage.md) | Check source and sidecar pairs within a configured scope |
 | `trellis lint <paths>` | Check format, graph and design rules. Errors fail the command |
 | `trellis lsp` | Run the Language Server over stdio (consumed by editors) |
+| [`trellis mcp --root <directory>`](docs/mcp.md) | Serve read-only contract evidence to agents over stdio |
 
 All subcommands accept `--help`. Graph queries about one unit take a
 **sidecar path** such as `foo.rb.trellis`. Reconciliation also accepts the
