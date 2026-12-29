@@ -10,6 +10,7 @@ interface Snapshot {
   reviewID: string;
   tests: string[];
   detail?: string;
+  contractChanged?: boolean;
 }
 interface Session {
   root: string;
@@ -40,6 +41,20 @@ function assertSaved(session: Session) {
     if (doc.isDirty && session.files.some(file => file.fsPath === doc.uri.fsPath)) {
       throw new Error("Save or discard edits in " + doc.fileName + " and reopen the review.");
     }
+  }
+}
+
+// Reconcile enforces the same rules. Checking here keeps a mismatched choice
+// from costing the reviewer a written reason.
+function assertFits(flag: string, snapshot: Snapshot) {
+  const untracked = snapshot.status === "untracked";
+  if (untracked !== (flag === "--init")) {
+    throw new Error(untracked ? "This contract has no baseline. Record an initial review."
+      : "This contract already has a baseline. An initial review does not apply.");
+  }
+  if (!untracked && !!snapshot.contractChanged !== (flag === "--updated-contract")) {
+    throw new Error(snapshot.contractChanged ? "The contract changed since the last review, so it cannot be recorded as unchanged."
+      : "The contract has not changed since the last review, so it cannot be recorded as updated.");
   }
 }
 
@@ -133,6 +148,7 @@ export function registerGuide(context: vscode.ExtensionContext, client: Language
         placeHolder: "Choose the decision supported by your review"
       });
       if (!decision) return;
+      assertFits(decision.flag, snapshot);
       const reason = await vscode.window.showInputBox({
         title: decision.label, prompt: "What evidence supports this decision?",
         validateInput: text => !text.trim() || /["\r\n\0]/.test(text) ? "Enter a single line without double quotes." : undefined

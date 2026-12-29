@@ -1,5 +1,5 @@
 import { registerGuide } from "./guide";
-import { registerSidebar } from "./sidebar";
+import { registerSidebar, type Summary } from "./sidebar";
 import { registerReview } from "./review";
 import * as vscode from "vscode";
 import {
@@ -40,7 +40,10 @@ async function switchSourceContract(): Promise<void> {
   }
 }
 
-export async function activate(context: vscode.ExtensionContext): Promise<void> {
+// Test hosts can observe automatic sidebar loads. Other hosts get no API.
+interface TestApi { onDidLoadWorkspace: vscode.Event<Summary> }
+
+export async function activate(context: vscode.ExtensionContext): Promise<TestApi | undefined> {
   context.subscriptions.push(
     vscode.commands.registerCommand("trellis.switchSourceContract", switchSourceContract)
   );
@@ -94,8 +97,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   await client.start();
   registerReview(context, client);
-  registerSidebar(context, client);
+  const onDidLoadWorkspace = registerSidebar(context, client);
   registerGuide(context, client, executable);
+  return context.extensionMode === vscode.ExtensionMode.Test ? { onDidLoadWorkspace } : undefined;
 }
 
 export function deactivate(): Thenable<void> | undefined {

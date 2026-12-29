@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 
 interface Entry { path: string; uri: string; detail: string; line: number }
-interface Summary { groups: Record<string, Entry[]>; coverage: string; edges: number }
+export interface Summary { groups: Record<string, Entry[]>; coverage: string; edges: number }
 const sections = [
   ["review", "Review required", "eye"],
   ["dependencies", "Dependency issues", "references"],
@@ -40,8 +40,9 @@ function rows(report: Summary): Row[] {
   });
 }
 
-export function registerSidebar(context: vscode.ExtensionContext, client: LanguageClient): void {
+export function registerSidebar(context: vscode.ExtensionContext, client: LanguageClient): vscode.Event<Summary> {
   const changed = new vscode.EventEmitter<void>();
+  const loaded = new vscode.EventEmitter<Summary>();
   let roots: Row[] = [];
   const view = vscode.window.createTreeView<Row>("trellis.workspace", {
     treeDataProvider: {
@@ -62,6 +63,7 @@ export function registerSidebar(context: vscode.ExtensionContext, client: Langua
       view.description = "Saved · " + report.edges + " dependencies";
       view.message = undefined;
       changed.fire();
+      loaded.fire(report);
       return report;
     } catch (error) {
       if (disposed) return;
@@ -90,13 +92,21 @@ export function registerSidebar(context: vscode.ExtensionContext, client: Langua
       if (view.visible) void refresh();
     }, 600);
   }
-  const watcher = vscode.workspace.createFileSystemWatcher("**/{*.trellis,*.trellis-policy,.trellis-coverage}");
-  context.subscriptions.push(view, changed, watcher,
+  // Agents change sources and tests without an editor save. Watch every file,
+  // but skip folders that hold tool state or installed packages.
+  function changedOnDisk(uri: vscode.Uri) {
+    const folders = vscode.workspace.asRelativePath(uri, false).split("/").slice(0, -1);
+    if (!folders.some(name => name.startsWith(".") || name === "node_modules")) schedule();
+  }
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*");
+  context.subscriptions.push(view, changed, loaded, watcher,
     vscode.commands.registerCommand("trellis.refreshWorkspace", refresh),
     view.onDidChangeVisibility(event => { if (event.visible) void refresh(); }),
     vscode.workspace.onDidSaveTextDocument(schedule),
-    watcher.onDidCreate(schedule), watcher.onDidChange(schedule), watcher.onDidDelete(schedule),
+    watcher.onDidCreate(changedOnDisk), watcher.onDidChange(changedOnDisk), watcher.onDidDelete(changedOnDisk),
+    vscode.window.onDidChangeWindowState(state => { if (state.focused) schedule(); }),
     {dispose: () => { disposed = true; clearTimeout(timer); }}
   );
   if (view.visible) void refresh();
+  return loaded.event;
 }

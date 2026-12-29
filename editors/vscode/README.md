@@ -53,7 +53,8 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
 4. When ready, select **Record decision…**, choose the decision, explain the
    evidence and confirm. Use **Initial review** for an untracked pair,
    **Updated contract** for changed contract bytes, or **Unchanged contract**
-   for implementation or test changes alone. Current pairs have no write action.
+   for implementation or test changes alone. A choice that disagrees with
+   the saved contract is refused before you write a reason. Current pairs have no write action.
 5. To leave the discrepancy unresolved, cancel or select **Close review**.
    Save any edits and **Reload saved evidence** before reviewing a new snapshot.
 
@@ -67,8 +68,9 @@ reviews one contract at a time in the first workspace folder.
 Select the Trellis leaf in the Activity Bar. Expand a section to open a
 contract or jump to a finding. Hover over a row for its full relative path.
 The tree reads saved files under the first workspace folder. It refreshes
-when shown, after editor saves and on sidecar, policy or scope file events.
-Use **Refresh Workspace** after external source or test changes.
+when shown, after saves, when the window regains focus and when another tool
+changes files on disk. It ignores dot folders and `node_modules`. Use
+**Refresh Workspace** if your editor excludes a folder from file watching.
 
 The Contracts list, dependency count and lint findings cover the full graph.
 Review required and Untracked use the project's coverage scope when present.

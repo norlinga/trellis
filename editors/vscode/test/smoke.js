@@ -95,9 +95,116 @@ async function checkReview(root) {
   }
 }
 
+// Drive the real recording flow. Only the three prompts are simulated.
+async function checkRecording(root) {
+  const dir = await fs.mkdtemp(path.join(root.fsPath, "trellis-record-"));
+  const names = ["tickets.go", "tickets.go.trellis", "tickets_test.go"];
+  const source = path.join(dir, names[0]);
+  const contract = path.join(dir, names[1]);
+  const saved = {};
+  for (const name of ["showQuickPick", "showInputBox", "showWarningMessage", "showErrorMessage"]) {
+    saved[name] = vscode.window[name];
+  }
+  const reset = async () => {
+    for (const name of names) {
+      await fs.copyFile(path.join(root.fsPath, "examples/review", name), path.join(dir, name));
+    }
+  };
+  const record = async ({flag, reason, confirm}) => {
+    const seen = {asked: false, errors: []};
+    vscode.window.showQuickPick = async items => items.find(item => item.flag === flag);
+    vscode.window.showInputBox = async () => { seen.asked = true; return reason; };
+    vscode.window.showWarningMessage = async (_message, _options, action) => confirm?.(action);
+    vscode.window.showErrorMessage = async message => { seen.errors.push(message); };
+    await vscode.commands.executeCommand("trellis.reviewContract", vscode.Uri.file(contract));
+    const before = await fs.readFile(contract, "utf8");
+    await vscode.commands.executeCommand("trellis.recordDecision");
+    const after = await fs.readFile(contract, "utf8");
+    return {...seen, after, written: after !== before};
+  };
+  const yes = action => action;
+  try {
+    await reset();
+    await fs.appendFile(source, "\n// Private refactor\n");
+    for (const choice of [{}, {flag: "--unchanged-contract"}, {flag: "--unchanged-contract", reason: "Checked"}]) {
+      const result = await record(choice);
+      assert.deepEqual([result.written, result.errors], [false, []], "Cancelling must not write or fail");
+    }
+    for (const flag of ["--updated-contract", "--init"]) {
+      const result = await record({flag, reason: "Checked", confirm: yes});
+      assert.equal(result.written, false);
+      assert.equal(result.errors.length, 1);
+      assert.equal(result.asked, false, flag + " must be rejected before asking for a reason");
+    }
+    const stale = await record({flag: "--unchanged-contract", reason: "Checked", confirm: action => {
+      require("node:fs").appendFileSync(source, "// Concurrent edit\n");
+      return action;
+    }});
+    assert.equal(stale.written, false);
+    assert.match(stale.errors.join(), /Evidence changed/);
+
+    const expectRecorded = async (flag, decision) => {
+      const result = await record({flag, reason: "Smoke " + flag, confirm: yes});
+      assert.deepEqual(result.errors, []);
+      assert.ok(result.after.includes('@reconciliation: "' + decision + ": Smoke " + flag + '"'));
+      const {after, written} = await record({flag, reason: "Again", confirm: yes});
+      assert.ok(!written && after === result.after, "A current pair must have no write action");
+    };
+    await expectRecorded("--unchanged-contract", "unchanged contract");
+    await fs.appendFile(contract, "\n# New terms\n");
+    await expectRecorded("--updated-contract", "updated contract");
+    const text = await fs.readFile(contract, "utf8");
+    await fs.writeFile(contract, text.replace(/^@(.*-hash|reconciliation):.*\n/gm, ""));
+    await expectRecorded("--init", "initial review");
+  } finally {
+    Object.assign(vscode.window, saved);
+    await vscode.commands.executeCommand("trellis.closeReview");
+    await fs.rm(dir, {recursive: true, force: true});
+  }
+}
+
+// Tools edit files without the editor saving them. Use a folder inside the
+// coverage scope, because the summary limits review counts to that scope.
+async function checkSidebar(root) {
+  const {onDidLoadWorkspace} = vscode.extensions.getExtension("norlinga.trellis-vscode").exports;
+  let report;
+  let loads = 0;
+  const listener = onDidLoadWorkspace(value => { report = value; loads++; });
+  const dir = await fs.mkdtemp(path.join(root.fsPath, "internal", "trellis-sidebar-"));
+  const source = path.join(dir, "tickets.go");
+  const inReview = () => report?.groups.review?.some(item => item.uri === vscode.Uri.file(source + ".trellis").toString());
+  const listed = () => report?.groups.contracts.some(item => item.uri === vscode.Uri.file(source + ".trellis").toString());
+  try {
+    for (const name of ["tickets.go", "tickets_test.go", "tickets.go.trellis"]) {
+      await fs.copyFile(path.join(root.fsPath, "examples/review", name), path.join(dir, name));
+    }
+    await vscode.commands.executeCommand("trellis.workspace.focus");
+    await eventually("Expected the new contract in the sidebar", listed);
+    assert.ok(!inReview());
+    // Let events from the setup settle so that only the next edit can refresh.
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    await fs.appendFile(source, "\n// External edit\n");
+    await eventually("Expected an external source edit to require review", inReview);
+    await fs.copyFile(path.join(root.fsPath, "examples/review/tickets.go"), source);
+    await eventually("Expected restoring the source to clear the review", () => !inReview());
+    await fs.appendFile(path.join(dir, "tickets_test.go"), "\n// External edit\n");
+    await eventually("Expected an external test edit to require review", inReview);
+    await vscode.commands.executeCommand("workbench.action.closeSidebar");
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const before = loads;
+    await fs.appendFile(source, "\n// Hidden edit\n");
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    assert.equal(loads, before, "A hidden sidebar must not scan");
+  } finally {
+    listener.dispose();
+    await fs.rm(dir, {recursive: true, force: true});
+  }
+}
+
 async function run() {
   const root = vscode.workspace.workspaceFolders[0].uri;
   await checkReview(root);
+  await checkRecording(root);
   const uri = vscode.Uri.joinPath(root, "internal/parser/parser.go.trellis");
   const doc = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(doc);
@@ -135,7 +242,8 @@ async function run() {
   assert.ok(report.edges > 0);
   assert.match(report.coverage, /sources paired/);
   assert.ok(report.groups.contracts.some(item => item.uri === uri.toString()));
-  console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided diffs passed");
+  await checkSidebar(root);
+  console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided reviews passed");
 }
 
 exports.run = async () => {

@@ -145,7 +145,7 @@ go test ./...
 ./trellis coverage --check
 ./trellis graph build cmd internal editors/neovim editors/vscode/src
 ./trellis lint cmd internal editors/neovim editors/vscode/src
-for root in cmd internal editors/neovim editors/vscode/src; do
+for root in cmd internal editors/neovim editors/vscode; do
   ./trellis reconcile --check --require "$root" || exit 1
 done
 ./examples/review/run.sh

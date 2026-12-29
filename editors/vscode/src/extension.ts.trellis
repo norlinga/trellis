@@ -1,7 +1,7 @@
-@verification-hash: "sha256:ca61423de66f8127476ffeb255a801d3300c8011678700d9a1d3c3eddfb43b33"
-@source-hash: "sha256:254cf9889f7bab47a6f4f1fe164b41c88a80001eed782a91d5d70813460a8afd"
-@contract-hash: "sha256:50e7f9d6b9516c2ef9f7eb7d7b40437d2edb38cd747a8a10db52c8a665728847"
-@reconciliation: "updated contract: Both editor hosts registered the guide and opened tracked and new evidence."
+@verification-hash: "sha256:9b40991ca16f13b46c508be006113d4847fbcd6bbf877b1be2e1a85d557cbb66"
+@source-hash: "sha256:437e872339c2bb654bba8f82cc77cd280ff678d3d9cc56b2f6918f02a9010799"
+@contract-hash: "sha256:80c2df43cabe6aeb98bb958e9d4f01128b6a1940970811a1c6d4f354f39675cc"
+@reconciliation: "updated contract: Both editor test hosts observed sidebar loads through the test-only API."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -25,6 +25,7 @@ Feature: VS Code language client
   Invariants:
     - Run and debug MUST invoke lsp over standard input and output
     - Only development and test hosts MAY override the configured executable with TRELLIS_DEV_BINARY
+    - Only test hosts MAY receive an extension API for observing sidebar loads
     - Activation MUST select file documents with language trellis and watch changes to **/*.trellis
     - A workspace containing sidecars MUST activate review indicators without requiring an open sidecar
     - A directory creation event MUST also discover nested sidecars when the editor groups file notifications

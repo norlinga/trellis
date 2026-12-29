@@ -1,7 +1,7 @@
 @source-hash: "sha256:9e1dbe1113597211ceff8d83330d1991462a50f48a97087afceda38b206edc99"
 @contract-hash: "sha256:a2e204f1e96e588804a834960e2385fa95c623f60f131f0807a2b3fb2652523d"
-@verification-hash: "sha256:ca61423de66f8127476ffeb255a801d3300c8011678700d9a1d3c3eddfb43b33"
-@reconciliation: "unchanged contract: The expanded smoke test still passes lens and drift checks in VS Code and Cursor."
+@verification-hash: "sha256:9b40991ca16f13b46c508be006113d4847fbcd6bbf877b1be2e1a85d557cbb66"
+@reconciliation: "unchanged contract: Shared smoke test gained recording and sidebar cases. Lens and drift checks still pass in both editors."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28

@@ -18,7 +18,7 @@ async function main() {
     env: {...process.env, TRELLIS_DEV_BINARY: path.join(root, "trellis"), TRELLIS_TEST_RESULT: result}
   });
   child.on("error", error => { throw error; });
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 480; i++) {
     await delay(250);
     const status = await fs.readFile(result, "utf8").catch(error => {
       if (error.code !== "ENOENT") throw error;
@@ -26,12 +26,12 @@ async function main() {
     if (status) {
       await fs.unlink(result);
       if (status !== "passed") throw new Error(status);
-      console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided diffs passed");
+      console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided reviews passed");
       return;
     }
     if (child.exitCode) throw new Error("Editor exited with " + child.exitCode);
   }
-  throw new Error("No editor test result after 60 seconds");
+  throw new Error("No editor test result after 120 seconds");
 }
 
 main().catch(error => {
