@@ -28,7 +28,7 @@ consumers and flags files that have changed since their last review.
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
 | Language server (`trellis lsp`) | v0.6 — workspace summaries, saved review status, dependency diagnostics, hover, references, definitions, implementations and test links |
 | Editor integrations (`editors/`) | Neovim + VS Code/Cursor (extension v0.6) |
-| MCP server (`trellis mcp`) | Experimental, 0.7 in progress — one read-only tool, [`trellis_context`](docs/mcp.md) |
+| MCP server (`trellis mcp`) | v0.9 experimental — [read-only tools](docs/mcp.md) to find a contract, read its context and follow its consumers |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 

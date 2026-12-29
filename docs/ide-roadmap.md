@@ -2,7 +2,7 @@
 
 Use this file to resume work alongside the [editor guide](../editors/vscode/README.md)
 and the [longer-term product exploration](agent-services.md). Versions describe
-local tooling. The sidecar format has its own version.
+local tooling. From 0.7 they describe the MCP server. The editor extension stays at 0.6. The sidecar format has its own version.
 See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 
 | Stage | Scope |
@@ -12,7 +12,12 @@ See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 | 0.4 | Shipped saved review indicators and Go symbol navigation |
 | 0.5 | Shipped native workspace sidebar for review, dependencies, policy, coverage and contract browsing |
 | 0.6 | Shipped guided review with a Git base, linked evidence and explicit reconciliation decisions |
-| 0.7 | In progress. [Local read-only MCP](mcp.md) with `trellis_context`. Impact and review tools remain proposed |
+| 0.7 | Shipped [local read-only MCP](mcp.md) with `trellis_context` |
+| 0.8 | Shipped `trellis_search` |
+| 0.9 | Shipped `trellis_impact` |
+| 0.10 | Next. `trellis_review` for Git changes, contract changes and review state |
+| 0.11 | Proposed `trellis_check` and `trellis_workspace` |
+| 0.12 | Proposed `trellis_plan` experiment. It needs its own design first |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence
 from unsaved edits and never infer that tests passed. Keep distribution local.
