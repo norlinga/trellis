@@ -1,7 +1,7 @@
-@source-hash: "sha256:548519a1be10adc5b3396fc767d98148c87a056f59c88ef3cbe3bd6df3f1b1af"
-@contract-hash: "sha256:5465b34236d6cf8cb9ec4aa02240d4da7b63d7f3c9eaa11dedc9bb0ad9ec8035"
+@source-hash: "sha256:a88210cdf5ea73c0b821714383e71ec19e077ead74e23feb478c19b12f4aec95"
+@contract-hash: "sha256:a71a18569a6884fc6b1e758523787fefcdae62981b98d550c1d1bc82ee67fe63"
 @verification-hash: "sha256:58046c404f2846a2fdef0fbe73efe7c93fa5296d1a471595002db34f9382f526"
-@reconciliation: "updated contract: Reads go through a root handle and resolve links as the operating system does. Checked with link and working directory tests"
+@reconciliation: "updated contract: Inspect accepts content from any store. Errors and results of InspectWithin are the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -13,6 +13,8 @@ Feature: Review fingerprints
 
   Provides:
     - fingerprint.InspectWithin @source("symbol:InspectWithin")
+    - fingerprint.Inspect @source("symbol:Inspect")
+    - fingerprint.Digest @source("symbol:Digest")
     - fingerprint.RealDir @source("symbol:RealDir")
     - fingerprint.MalformedError @source("symbol:MalformedError")
     - fingerprint.State.SameInputs @source("symbol:SameInputs")

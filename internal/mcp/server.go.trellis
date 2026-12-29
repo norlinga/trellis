@@ -1,12 +1,13 @@
-@source-hash: "sha256:7f6a42566c3f1ba3b1dc75ec1ef3265f43d8982a576b2ebbdb281bb82f550b12"
-@contract-hash: "sha256:f72fd11b74398be7f7bced4a0e95e1fbb100c3750c06be2a3e58b3c2029d720f"
-@verification-hash: "sha256:583734bb2a21e65fb690a375f21f3f124789ebf97f6bc6837e4910df7016667c"
-@reconciliation: "updated contract: Added trellis_impact. Checked with a real stdio client"
+@source-hash: "sha256:55c0583844243b693a34d61e5d151dd11d972fc6b32b6f8b196b5bb279210fd1"
+@contract-hash: "sha256:228421801d9d939d3ea0464cc9d0825ff32563f5dcc81d99121cd9a8663b9aa8"
+@verification-hash: "sha256:b03a73347f70dc7778aca97ef13df1e48836c3cc99e6c638c08e4ea878a46909"
+@reconciliation: "updated contract: Added trellis_review. Checked with a real stdio client"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
 @reviewed: 2026-12-28
 @test: "../cli/mcp_test.go"
+@allow-many-consumes: "The server registers one query for each tool and holds no logic of its own."
 
 Feature: MCP server
   "Offers saved Trellis evidence as read-only tools for agents."
@@ -16,12 +17,14 @@ Feature: MCP server
     - mcp.trellis_context @source("symbol:New") -> tool trellis_context(path)
     - mcp.trellis_search @source("symbol:New") -> tool trellis_search(query, limit)
     - mcp.trellis_impact @source("symbol:New") -> tool trellis_impact(handle, depth)
+    - mcp.trellis_review @source("symbol:New") -> tool trellis_review(base, paths)
 
   Consumes:
     - evidence.Open
     - evidence.Workspace.Context
     - evidence.Workspace.Search
     - evidence.Workspace.Impact
+    - evidence.Workspace.Review
 
   Invariants:
     - Every tool MUST be read-only and declare it

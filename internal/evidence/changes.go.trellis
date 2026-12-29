@@ -1,0 +1,58 @@
+@source-hash: "sha256:7df6e2c8d7213e062878c2b81a0102ae7cff25b30ec9caa15aec88cb68bd1038"
+@contract-hash: "sha256:2f5895bce26d86b77d171e6e863ef134dc3800058f5dfddd2d466fe13fa5e778"
+@verification-hash: "sha256:bacbb985e5f76f21c40961f655b62b8cad92c9d6d8352c7ea9e59351f8306225"
+@reconciliation: "initial review: First review. Checked with random Git histories, links, submodules and index flags"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "changes_test.go"
+@allow-many-consumes: "A review joins Git changes, the workspace snapshot and recorded fingerprints."
+
+Feature: Change review
+  "Shows what a change did to each unit and which reviews it made out of date."
+
+  Provides:
+    - evidence.Workspace.Review @source("symbol:Review")
+
+  Consumes:
+    - changes.Open
+    - changes.Baseline.Contracts
+    - changes.Baseline.Read
+    - changes.Baseline.IsLink
+    - changes.Baseline.Resolve
+    - changes.Baseline.Same
+    - changes.Baseline.Has
+    - changes.Baseline.InWorkTree
+    - changes.Parse
+    - changes.Compare
+    - fingerprint.Inspect
+    - fingerprint.Digest
+    - evidence.Workspace.snapshot
+    - evidence.Workspace.savedState
+    - evidence.Workspace.tests
+    - evidence.snapshot.ordered
+    - evidence.snapshot.coverage
+
+  Invariants:
+    - A contract that cannot be read now MUST NOT be reported as removed, and its consumers MUST NOT be reported as lost
+    - A problem MUST be called preexisting only if the inputs have the same bytes and the base gives the same review status
+    - Changes MUST come from file content and not from the Git index
+    - Removed guarantees MUST come first and totals MUST include omitted contracts
+    - A handle that is still consumed after its last provider drops it MUST be reported
+    - What exists outside the root MUST NOT change the answer
+    - The query MUST NOT write files or run programs that the repository configures
+
+  OutOfScope:
+    - Judging whether a change is correct
+    - Changed files that no contract covers, except when the caller names them
+
+  Scenario (happy-path): Dropped handle
+    Given a provider drops a handle that another contract consumes
+    When an agent requests a review
+    Then the provider comes first and names the unresolved consumer
+
+  Scenario (negative): Committed drift
+    Given a source changed before the base without a new review
+    When an agent requests a review
+    Then the unit is listed as preexisting and not as part of the change

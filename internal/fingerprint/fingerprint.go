@@ -36,7 +36,8 @@ type State struct {
 	values          map[string]span
 }
 
-func digest(data []byte) string { return fmt.Sprintf("sha256:%x", sha256.Sum256(data)) }
+// Digest is the form in which a sidecar stores a hash.
+func Digest(data []byte) string { return fmt.Sprintf("sha256:%x", sha256.Sum256(data)) }
 
 // reader opens files through an os.Root. A folder replaced by a symlink after
 // a path check therefore cannot redirect a read outside the inspection root.
@@ -139,36 +140,47 @@ func InspectWithin(path, root string) (*State, error) {
 	if err != nil {
 		return nil, err
 	}
+	return Inspect(path, raw, func(test string) (string, error) {
+		if test == "" {
+			return files.digest(strings.TrimSuffix(path, ".trellis"))
+		}
+		full, err := filepath.Abs(filepath.Join(filepath.Dir(path), test))
+		if err != nil {
+			return "", err
+		}
+		resolved, err := filepath.EvalSymlinks(full)
+		if err != nil {
+			return "", err
+		}
+		rel, err := filepath.Rel(files.base, resolved)
+		if err != nil || !filepath.IsLocal(rel) {
+			return "", fmt.Errorf("%s: test %q outside %s", path, test, root)
+		}
+		return files.digest(resolved)
+	})
+}
+
+// Inspect compares sidecar text with inputs from any store. The sum function
+// returns the digest of a linked test, or of the source if test is empty.
+func Inspect(path string, raw []byte, sum func(test string) (string, error)) (*State, error) {
 	s := &State{Path: path, Raw: raw, stored: map[string]string{}, current: map[string]string{}, values: map[string]span{}}
-	if err = s.parse(); err != nil {
+	err := s.parse()
+	if err != nil {
 		return nil, &MalformedError{Path: path, Err: err}
 	}
-	s.current[source], err = files.digest(strings.TrimSuffix(path, ".trellis"))
-	if err != nil {
+	if s.current[source], err = sum(""); err != nil {
 		return nil, err
 	}
 	if len(s.Tests) > 0 {
 		var tests strings.Builder
 		for _, name := range s.Tests {
-			full, err := filepath.Abs(filepath.Join(filepath.Dir(path), name))
+			value, err := sum(name)
 			if err != nil {
 				return nil, err
 			}
-			resolved, err := filepath.EvalSymlinks(full)
-			if err != nil {
-				return nil, err
-			}
-			rel, err := filepath.Rel(files.base, resolved)
-			if err != nil || !filepath.IsLocal(rel) {
-				return nil, fmt.Errorf("%s: test %q outside %s", path, name, root)
-			}
-			sum, err := files.digest(resolved)
-			if err != nil {
-				return nil, err
-			}
-			fmt.Fprintf(&tests, "%s%c%s\n", name, 0, sum)
+			fmt.Fprintf(&tests, "%s%c%s\n", name, 0, value)
 		}
-		s.current[verification] = digest([]byte(tests.String()))
+		s.current[verification] = Digest([]byte(tests.String()))
 	}
 	return s, nil
 }
@@ -218,7 +230,7 @@ func (s *State) parse() error {
 		}
 	}
 	body.Write(s.Raw[prev:])
-	s.current[contract] = digest(body.Bytes())
+	s.current[contract] = Digest(body.Bytes())
 	return nil
 }
 
@@ -226,8 +238,8 @@ func (s *State) parse() error {
 // omitted from the contract digest. Exclude paths so the editor and CLI can
 // inspect the same file by absolute and relative names.
 func (s *State) ReviewID() string {
-	return digest([]byte(strings.Join([]string{
-		digest(s.Raw), s.current[source], s.current[contract], s.current[verification],
+	return Digest([]byte(strings.Join([]string{
+		Digest(s.Raw), s.current[source], s.current[contract], s.current[verification],
 	}, "\n")))
 }
 

@@ -1,7 +1,7 @@
-@source-hash: "sha256:b6c12c867d3a4b4979b68d2df42637634ad4cc0ebfeb5c2fee6437f108ea6e97"
-@contract-hash: "sha256:cfddce0f547db272e2ef871d23fdbd6c6ba67eb0086caf73e26b253a16104648"
+@source-hash: "sha256:04b777d27067718fb2e3c6868929f35d1c35127629019da1de70f7f2c7886a28"
+@contract-hash: "sha256:3634f2aecc6b28a0b63145284d5b8594d94dc400151733a1c3620de74906da1c"
 @verification-hash: "sha256:7bd6e61f648098ba789ecdc8aa9607b6e7a1f688c75a2813781ef6dee0973eaf"
-@reconciliation: "updated contract: Context uses the shared snapshot and reports unquoted test links as invalid. Checked with context tests"
+@reconciliation: "updated contract: Review now shares savedState. Context answers are the same"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -16,6 +16,7 @@ Feature: Change context
     - evidence.Open @source("symbol:Open")
     - evidence.Workspace.Context @source("symbol:Context")
     - evidence.Workspace.tests @source("symbol:tests")
+    - evidence.Workspace.savedState @source("symbol:savedState")
     - evidence.Workspace.readContract @source("symbol:readContract")
 
   Consumes:

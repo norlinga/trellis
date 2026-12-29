@@ -95,7 +95,7 @@ func TestMcpClient(t *testing.T) {
 			t.Fatalf("tool: %+v", tool)
 		}
 	}
-	if got := strings.Join(names, " "); got != "trellis_context trellis_impact trellis_search" {
+	if got := strings.Join(names, " "); got != "trellis_context trellis_impact trellis_review trellis_search" {
 		t.Fatalf("tools: %s", got)
 	}
 	callTool := func(name string, arguments map[string]any) (*sdk.CallToolResult, map[string]any) {
@@ -137,6 +137,7 @@ func TestMcpClient(t *testing.T) {
 	}
 	for name, arguments := range map[string]map[string]any{
 		"trellis_search": {"query": ""}, "trellis_impact": {"handle": "not a handle"},
+		"trellis_review": {"base": "missing"},
 	} {
 		if result, _ := callTool(name, arguments); !result.IsError {
 			t.Fatalf("%s accepted %v", name, arguments)

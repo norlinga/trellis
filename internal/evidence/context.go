@@ -123,6 +123,10 @@ func isWithin(root, path string) bool {
 	return err == nil && filepath.IsLocal(rel)
 }
 
+// errNotFolder means that a file stands where the path needs a folder, so
+// nothing can exist at the path.
+var errNotFolder = errors.New("expected a folder")
+
 // locate finds where a path under the root really points, following every
 // symlink, including broken ones. It stops where a link leaves the root, even
 // if the link later returns, because looking further would reveal what exists
@@ -150,7 +154,7 @@ func (w *Workspace) locate(path string) (string, error) {
 		}
 		if info.Mode()&fs.ModeSymlink == 0 {
 			if !info.IsDir() && len(pending) > 0 {
-				return next, errors.New("expected a folder")
+				return next, errNotFolder
 			}
 			resolved = next
 			continue
@@ -353,30 +357,39 @@ func (w *Workspace) Context(name string) (*Context, error) {
 		c.Review = SavedState{Status: unreadable, Detail: "the contract is unavailable"}
 		return c, nil
 	}
-	review := SavedReview(w.root, path)
-	// The text, handles and review ID must describe the same saved bytes.
-	if review == nil || (review.Raw != nil && !bytes.Equal(review.Raw, raw)) {
-		return nil, errors.New("files changed during inspection, retry")
-	}
-	c.Review = SavedState{Status: review.Status, ID: review.ID, ContractChanged: review.ContractChanged, Detail: c.problem(review)}
-	// Fingerprints follow a link that leaves the root and returns. Reporting
-	// that result would reveal what the link passed through.
-	if !review.Malformed && slices.ContainsFunc(c.Tests, func(t Test) bool { return t.State == outside }) {
-		c.Review = SavedState{Status: unreadable, Detail: "a linked test is outside the workspace root"}
+	c.Review, err = w.savedState(path, raw, c.Source, c.Tests)
+	if err != nil {
+		return nil, err
 	}
 	return c, nil
 }
 
+// savedState inspects one readable contract. The bytes, source and tests are
+// those that the answer already describes.
+func (w *Workspace) savedState(path string, raw []byte, source File, tests []Test) (SavedState, error) {
+	review := SavedReview(w.root, path)
+	// The text, handles and review ID must describe the same saved bytes.
+	if review == nil || (review.Raw != nil && !bytes.Equal(review.Raw, raw)) {
+		return SavedState{}, errors.New("files changed during inspection, retry")
+	}
+	// Fingerprints follow a link that leaves the root and returns. Reporting
+	// that result would reveal what the link passed through.
+	if !review.Malformed && slices.ContainsFunc(tests, func(t Test) bool { return t.State == outside }) {
+		return SavedState{Status: unreadable, Detail: "a linked test is outside the workspace root"}, nil
+	}
+	return SavedState{Status: review.Status, ID: review.ID, ContractChanged: review.ContractChanged, Detail: problem(review, source, tests)}, nil
+}
+
 // problem explains an unavailable review from evidence already in the answer.
 // Raw file errors can name paths outside the root.
-func (c *Context) problem(review *Review) string {
+func problem(review *Review, source File, tests []Test) string {
 	if review.Status != unreadable || review.Malformed {
 		return review.Detail
 	}
-	if c.Source.State != present {
-		return "the source is " + c.Source.State
+	if source.State != present {
+		return "the source is " + source.State
 	}
-	for _, test := range c.Tests {
+	for _, test := range tests {
 		if test.State != present {
 			return fmt.Sprintf("linked test %q is %s", test.Link, test.State)
 		}

@@ -103,3 +103,30 @@ Feature: Invite
 		t.Fatal("accepted invalid sidecar")
 	}
 }
+
+func TestDiffPartialClone(t *testing.T) {
+	origin, clone := t.TempDir(), filepath.Join(t.TempDir(), "clone")
+	git := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v: %s", args, err, out)
+		}
+	}
+	git(origin, "init", "-q")
+	git(origin, "config", "uploadpack.allowFilter", "true")
+	git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+	for _, name := range []string{"One", "Two"} {
+		if err := os.WriteFile(filepath.Join(origin, "a.go.trellis"), []byte("Feature: "+name+"\n  \"A\"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		git(origin, "add", ".")
+		git(origin, "commit", "-qm", name)
+	}
+	git(origin, "clone", "-q", "--filter=blob:none", "file://"+origin, clone)
+	var out bytes.Buffer
+	if err := diffContracts(&out, clone, "HEAD~1"); err != nil || !strings.Contains(out.String(), "- One") {
+		t.Fatalf("%s %v", out.String(), err)
+	}
+}

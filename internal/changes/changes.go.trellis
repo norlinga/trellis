@@ -1,0 +1,53 @@
+@source-hash: "sha256:340d7c449a68f0369d2ca14ff6a74838ae2e1dfb2c8b740fbbadb08d7ddb96fc"
+@contract-hash: "sha256:826f7cd9311017efae3b75d271ff4e4c31d0c32c40db6d9dba37fcff8c59d5ca"
+@verification-hash: "sha256:86c9e6d21de2d54408d647f1b56be70670d2ba64ad038471e1be32cc44f6d5c4"
+@reconciliation: "initial review: First review. Compared with the previous diff output and with random Git histories"
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../cli/diff_test.go"
+@test: "../evidence/changes_test.go"
+
+Feature: Contract comparison
+  "Compares contract terms and file changes with a Git revision for the CLI and the MCP server."
+
+  Provides:
+    - changes.Open @source("symbol:Open")
+    - changes.Baseline.Contracts @source("symbol:Contracts")
+    - changes.Baseline.Read @source("symbol:Read")
+    - changes.Baseline.Change @source("symbol:Change")
+    - changes.Baseline.IsLink @source("symbol:IsLink")
+    - changes.Baseline.Resolve @source("symbol:Resolve")
+    - changes.Baseline.Same @source("symbol:Same")
+    - changes.Baseline.Has @source("symbol:Has")
+    - changes.Baseline.InWorkTree @source("symbol:InWorkTree")
+    - changes.Baseline.CompareWorkingTree @source("symbol:CompareWorkingTree")
+    - changes.Parse @source("symbol:Parse")
+    - changes.Compare @source("symbol:Compare")
+
+  Consumes:
+    - parser.Parse
+    - graph.Extract
+
+  Invariants:
+    - Opening a baseline MUST NOT read the index or the working tree, so it runs no configured filter or monitor
+    - An offline baseline MUST NOT fetch objects and MUST name content that a partial clone lacks
+    - Git MUST NOT update the index
+    - A revision MUST NOT be read as a Git option
+    - Review dates and fingerprints MUST NOT count as changed contract terms
+    - Links MUST be followed with the targets that the revision holds, and MUST NOT leave the compared folder
+    - A repeated entry that is removed once MUST appear as one removal
+
+  OutOfScope:
+    - Reading current contracts and choosing how to handle a broken one
+
+  Scenario (happy-path): Removed invariant
+    Given a revision whose contract has an invariant that the current contract lacks
+    When both versions are compared
+    Then the invariant is listed as removed
+
+  Scenario (negative): Unknown revision
+    Given a name that is no revision
+    When a baseline is opened
+    Then the request MUST fail

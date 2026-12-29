@@ -1,7 +1,7 @@
-@source-hash: "sha256:c133b087561c19edc486798c606a0f8eebbbf50db88dc0733d016576f1f52a9a"
-@contract-hash: "sha256:0aa72960e217d220fbe60cae60b350b39b8a6015bd0672b357fb339a57d159ed"
-@verification-hash: "sha256:f2912ca746acdcfed1ed36c689907fce4a0e52c5417b9f27b10d036df96b2390"
-@reconciliation: "updated contract: Checked file discovery, graph comparisons and fingerprint removal reporting against Git tests"
+@source-hash: "sha256:affe2bb9180ec1f158292bf80e609ce19e0d57495ebebe36f5ed8b27461b9643"
+@contract-hash: "sha256:fae4bcf46db11fc63927f9b5834e1ca24c86424113fd011dbbdbab525ce67937"
+@verification-hash: "sha256:417bb66720120821ea9a3200694d282da5b70d63cd51d88a10eefc379eb906c7"
+@reconciliation: "updated contract: The Git comparison moved to the changes package. Output matches the previous version"
 @allow-many-consumes: "Comparing two graph snapshots requires file discovery, parsing, source pairing and consumer lookup."
 @owner: TrellisProject
 @stability: experimental
@@ -16,10 +16,14 @@ Feature: Contract Diff
     - cli.newDiffCmd @source("symbol:newDiffCmd")
 
   Consumes:
-    - parser.Parse
+    - changes.Open
+    - changes.Baseline.Contracts
+    - changes.Baseline.CompareWorkingTree
+    - changes.Baseline.Change
+    - changes.Parse
+    - changes.Compare
     - graph.DiscoverTrellisFiles
     - graph.SourcePathFor
-    - graph.Extract
     - graph.Build
     - graph.Graph.Lookup
     - graph.Graph.Dependents
