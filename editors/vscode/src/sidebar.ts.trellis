@@ -1,0 +1,33 @@
+@source-hash: "sha256:986137a80a1b100befddc5fa90494041a16c8737b2761ed9b158e94d33073303"
+@contract-hash: "sha256:bd78b7fc57f9f867316a3aa626f4a5d087c2caec19aa53a389d50ec368e2dc73"
+@verification-hash: "sha256:f0ef689ccbc39e227d24610cf5391829b46c463bd5d101123f52bafc8bbcfd8c"
+@reconciliation: "initial review: Both hosts opened the workspace view and returned the parser contract, scoped counts and graph totals."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../test/smoke.js"
+
+Feature: Trellis workspace sidebar
+  "Browses saved contracts, coverage and findings in a native tree."
+
+  Provides:
+    - editor.VSCode.registerSidebar @source("symbol:registerSidebar")
+
+  Consumes:
+    - lsp.reviewHandler.Handle
+
+  Invariants:
+    - Showing or refreshing the view MUST request the saved summary
+    - Rows MUST open the reported file and line
+    - Hidden views MUST NOT trigger automatic scans
+
+  Scenario (happy-path): Browse contracts
+    Given a folder with contracts
+    When the user opens the sidebar
+    Then the view lists contracts and dependency totals
+
+  Scenario (negative): Inspection fails
+    Given an invalid workspace
+    When the summary request fails
+    Then the error replaces stale results

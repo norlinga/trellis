@@ -2,7 +2,7 @@
   "name": "trellis-vscode",
   "displayName": "Trellis",
   "description": "Navigate Trellis contracts and track source, contract and test changes in your editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "norlinga",
   "license": "MIT",
   "repository": {
@@ -28,6 +28,12 @@
         "command": "trellis.switchSourceContract",
         "category": "Trellis",
         "title": "Switch Between Source and Contract"
+      },
+      {
+        "command": "trellis.refreshWorkspace",
+        "category": "Trellis",
+        "title": "Refresh Workspace",
+        "icon": "$(refresh)"
       }
     ],
     "languages": [
@@ -73,6 +79,32 @@
           "description": "Trace LSP traffic between VS Code and trellis lsp."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "trellis",
+          "title": "Trellis",
+          "icon": "icons/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "trellis": [
+        {
+          "id": "trellis.workspace",
+          "name": "Workspace"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "trellis.refreshWorkspace",
+          "when": "view == trellis.workspace",
+          "group": "navigation"
+        }
+      ]
     }
   },
   "scripts": {

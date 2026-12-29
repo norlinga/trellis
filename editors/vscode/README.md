@@ -38,6 +38,20 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
 | `trellis.executable`  | `"trellis"` | Path to the trellis binary. Use absolute path if needed.   |
 | `trellis.trace.server`| `"off"`     | LSP trace verbosity (`off` / `messages` / `verbose`).      |
 
+## Browse the workspace
+
+Select the Trellis leaf in the Activity Bar. Expand a section to open a
+contract or jump to a finding. Hover over a row for its full relative path.
+The tree reads saved files under the first workspace folder. It refreshes
+when shown, after editor saves and on sidecar, policy or scope file events.
+Use **Refresh Workspace** after external source or test changes.
+
+The Contracts list, dependency count and lint findings cover the full graph.
+Review required and Untracked use the project's coverage scope when present.
+Without `.trellis-coverage`, the view inspects discovered contracts and
+leaves coverage unconfigured. Coverage gaps include both missing contracts
+and missing sources. The paired count measures file presence, not review status.
+
 ## See what changed since review
 
 Open a project folder with sidecars, then open a source file. The Trellis

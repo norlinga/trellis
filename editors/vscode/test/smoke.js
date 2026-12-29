@@ -116,7 +116,12 @@ async function run() {
     assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, expected.fsPath);
   }
   await checkWorkspace(root);
-  console.log("Trellis navigation, diagnostics and review indicators passed");
+  await execute("trellis.workspace.focus");
+  const report = await execute("trellis.refreshWorkspace");
+  assert.ok(report.edges > 0);
+  assert.match(report.coverage, /sources paired/);
+  assert.ok(report.groups.contracts.some(item => item.uri === uri.toString()));
+  console.log("Trellis navigation, diagnostics, review indicators and sidebar passed");
 }
 
 exports.run = async () => {
