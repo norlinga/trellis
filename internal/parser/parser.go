@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"os"
 
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_trellis "github.com/norlinga/tree-sitter-trellis/bindings/go"
+	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
 // Language returns a freshly wrapped *sitter.Language for the Trellis
@@ -47,4 +47,36 @@ func ParseFile(path string) (*sitter.Tree, []byte, error) {
 		return nil, nil, err
 	}
 	return tree, src, nil
+}
+
+// FrontmatterEntry keeps the exact key (including @) and raw value (including
+// quotes). Ranges are half-open and use zero-based byte offsets and columns.
+type FrontmatterEntry struct {
+	Key, Value, ValueKind       string
+	Range, KeyRange, ValueRange sitter.Range
+}
+
+// Frontmatter returns complete entries in source order, including repeated
+// keys. The result retains no nodes and remains usable after tree.Close().
+func Frontmatter(tree *sitter.Tree, src []byte) []FrontmatterEntry {
+	fm := tree.RootNode().ChildByFieldName("frontmatter")
+	if fm == nil {
+		return nil
+	}
+	var entries []FrontmatterEntry
+	for i := uint(0); i < fm.NamedChildCount(); i++ {
+		entry := fm.NamedChild(i)
+		if entry.Kind() != "frontmatter_entry" {
+			continue
+		}
+		key, value := entry.ChildByFieldName("key"), entry.ChildByFieldName("value")
+		if key == nil || value == nil || key.IsMissing() || value.IsMissing() {
+			continue
+		}
+		entries = append(entries, FrontmatterEntry{
+			Key: key.Utf8Text(src), Value: value.Utf8Text(src), ValueKind: value.Kind(),
+			Range: entry.Range(), KeyRange: key.Range(), ValueRange: value.Range(),
+		})
+	}
+	return entries
 }

@@ -121,52 +121,42 @@ func (s *State) parse() error {
 		return err
 	}
 	defer tree.Close()
-	root := tree.RootNode()
-	if root.HasError() {
+	if tree.RootNode().HasError() {
 		return fmt.Errorf("invalid Trellis syntax")
 	}
-	fm := root.ChildByFieldName("frontmatter")
 	var body bytes.Buffer
 	var prev uint
-	if fm != nil {
-		for i := uint(0); i < fm.NamedChildCount(); i++ {
-			entry := fm.NamedChild(i)
-			if entry.Kind() != "frontmatter_entry" {
-				continue
+	for _, entry := range parser.Frontmatter(tree, s.Raw) {
+		key, v := entry.Key, entry.Value
+		switch key {
+		case "@test":
+			name := strings.Trim(v, "\"")
+			if entry.ValueKind != "quoted_string" || name == "" || filepath.IsAbs(name) || filepath.VolumeName(name) != "" {
+				return fmt.Errorf("expected a quoted relative @test path")
 			}
-			key := entry.ChildByFieldName("key").Utf8Text(s.Raw)
-			val := entry.ChildByFieldName("value")
-			v := val.Utf8Text(s.Raw)
-			switch key {
-			case "@test":
-				name := strings.Trim(v, "\"")
-				if val.Kind() != "quoted_string" || name == "" || filepath.IsAbs(name) || filepath.VolumeName(name) != "" {
-					return fmt.Errorf("expected a quoted relative @test path")
-				}
-				s.Tests = append(s.Tests, name)
-				continue
-			case source, contract, verification, note, "@reviewed":
-			default:
-				continue
+			s.Tests = append(s.Tests, name)
+			continue
+		case source, contract, verification, note, "@reviewed":
+		default:
+			continue
+		}
+		if _, ok := s.values[key]; ok {
+			return fmt.Errorf("duplicate %s", key)
+		}
+		s.values[key] = span{entry.ValueRange.StartByte, entry.ValueRange.EndByte}
+		if key != note && key != "@reviewed" {
+			sum := strings.Trim(v, "\"")
+			b, err := hex.DecodeString(strings.TrimPrefix(sum, "sha256:"))
+			if err != nil || len(b) != 32 || !strings.HasPrefix(sum, "sha256:") {
+				return fmt.Errorf("invalid %s", key)
 			}
-			if _, ok := s.values[key]; ok {
-				return fmt.Errorf("duplicate %s", key)
-			}
-			s.values[key] = span{val.StartByte(), val.EndByte()}
-			if key != note && key != "@reviewed" {
-				sum := strings.Trim(v, "\"")
-				b, err := hex.DecodeString(strings.TrimPrefix(sum, "sha256:"))
-				if err != nil || len(b) != 32 || !strings.HasPrefix(sum, "sha256:") {
-					return fmt.Errorf("invalid %s", key)
-				}
-				s.stored[key] = sum
-			}
-			start := uint(bytes.LastIndexByte(s.Raw[:entry.StartByte()], '\n') + 1)
-			body.Write(s.Raw[prev:start])
-			prev = entry.EndByte()
-			if n := bytes.IndexByte(s.Raw[prev:], '\n'); n >= 0 {
-				prev += uint(n + 1)
-			}
+			s.stored[key] = sum
+		}
+		start := uint(bytes.LastIndexByte(s.Raw[:entry.Range.StartByte], '\n') + 1)
+		body.Write(s.Raw[prev:start])
+		prev = entry.Range.EndByte
+		if n := bytes.IndexByte(s.Raw[prev:], '\n'); n >= 0 {
+			prev += uint(n + 1)
 		}
 	}
 	body.Write(s.Raw[prev:])

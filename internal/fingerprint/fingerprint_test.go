@@ -3,6 +3,7 @@ package fingerprint
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -42,7 +43,11 @@ func TestIndependentChanges(t *testing.T) {
 		check("current")
 		return string(b)
 	}
-	saved := stamp(check("untracked"))
+	initial := check("untracked")
+	if !slices.Equal(initial.Tests, []string{"a_test", "more"}) {
+		t.Fatalf("linked tests out of order or missing: %q", initial.Tests)
+	}
+	saved := stamp(initial)
 	if stamp(check("current")) != saved {
 		t.Fatal("unstable stamp")
 	}

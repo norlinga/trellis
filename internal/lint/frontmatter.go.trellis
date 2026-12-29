@@ -1,7 +1,7 @@
-@source-hash: "sha256:f23666eb23bed7f7dddd2253be90236fc9bd9b28f3f0c89a68cb43e0e7e0d2ba"
-@contract-hash: "sha256:1bb048829f2312c5b94a2258db4f207597ce54559b2221729b0d9e88ae8b16be"
+@source-hash: "sha256:bc7596c952d469ac22fe5e3866aa9a69a0f52f16ba84bab8e36d82dcb6a1e83d"
+@contract-hash: "sha256:0f257e8a0ddaeab004c643b1509da2b4023b80f6b20fdc636cb8b58a717ca573"
 @verification-hash: "sha256:1242546588583c3c2b97fa1254ce5d30ad7227d1f2c4745ac1dabb5c86727d4a"
-@reconciliation: "initial review: Checked raw values, last occurrence handling and policy lookup semantics"
+@reconciliation: "updated contract: Checked single-value lookup retains last-entry behavior through the shared parser and ran policy tests"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-05-10
@@ -17,6 +17,7 @@ Feature: Frontmatter lookup
 
   Consumes:
     - lint.File
+    - parser.Frontmatter
 
   Invariants:
     - Keys MUST retain the leading at sign and the final entry for a repeated key MUST win

@@ -1,7 +1,7 @@
-@source-hash: "sha256:6b6c21896de66fc0b7bcf963cb9252002a3f3a9e948bfcec35ef660249df71d9"
-@contract-hash: "sha256:00709eb8d9b394850864b707b269748e93335994f10cda274ed1e711df9d5fab"
-@verification-hash: "sha256:09b4c6dfbf8d312958546bb2f2eee452e4e2c556b35a8b0f82f97d26ec955600"
-@reconciliation: "updated contract: Documented input comparison and contract change detection used by review commands"
+@source-hash: "sha256:8278f82f1ea52780aa9e062c0da266799f7188c3c3d518641dc59e7778ddc706"
+@contract-hash: "sha256:cf63e86cccd3086b83817a7a894452469bc1d945ecd936e06172d70b1d0d23e1"
+@verification-hash: "sha256:da1585e2c34762204d8ed8131007dc38a32e4450f88fc4dfd6d885ac1ce971a2"
+@reconciliation: "updated contract: Verified repeated links remain ordered, review metadata round trips and verification drift is detected by TestIndependentChanges"
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -20,10 +20,12 @@ Feature: Review fingerprints
 
   Consumes:
     - parser.Parse
+    - parser.Frontmatter
 
   Invariants:
     - Administrative review metadata MUST NOT change the contract digest
     - SameInputs MUST compare all three current digests across inspections
+    - Verification MUST include every test link in source order
     - A test link MUST resolve inside the inspection root
     - Matching fingerprints MUST NOT be presented as evidence of test execution
 

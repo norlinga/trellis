@@ -1,7 +1,7 @@
-@source-hash: "sha256:0c648cf70013b99246c6a113c8ac802bebcf11a37b61fdb82eaffb71c46b092a"
-@contract-hash: "sha256:2db1df5e3f7537fde70b49df5814d0700d0c623d1a2402a9dee5aaa4aa345a3a"
-@verification-hash: "sha256:e3612e585695e1294db756b52eca000933f33149b5329cc6a086136b8613be94"
-@reconciliation: "initial review: Checked tree lifetime and the distinction between syntax and read errors"
+@source-hash: "sha256:9970258b52bed5eb60c385d1115f9f6aab37084425801fa195b2d48adf4457f4"
+@contract-hash: "sha256:7c316f3df8be069de0a648fe0c052bfba1b70d83db2645a31bb1126fdc549328"
+@verification-hash: "sha256:f12b7268f20911864ee349267a60e40d2968503fd9395f92766f549bbd027ad1"
+@reconciliation: "updated contract: Verified ordered review fields, repeated test links and exact byte ranges after tree close in TestFrontmatterReviewEntries"
 @owner: TrellisProject
 @stability: stable
 @since: 2026-05-09
@@ -14,6 +14,7 @@ Feature: Parser Wrapper
   Provides:
     - parser.Parse @source("symbol:Parse")
     - parser.ParseFile @source("symbol:ParseFile")
+    - parser.Frontmatter @source("symbol:Frontmatter")
     - parser.Language @source("symbol:Language")
 
   Invariants:
@@ -21,6 +22,7 @@ Feature: Parser Wrapper
     - The Tree returned by Parse owns C memory; the caller MUST call Close on it
     - ParseFile MUST return both the tree and the source bytes — node text extraction by byte range requires the source
     - Parse SHALL NOT cache or share parser instances across calls (one Parser per Parse, closed before return)
+    - Frontmatter MUST retain source order, repeated keys, raw values and byte ranges for entries, keys and values
 
   OutOfScope:
     - Grammar rules and recovery decisions belong to the Tree-sitter grammar
@@ -37,6 +39,11 @@ Feature: Parser Wrapper
     Given a path to a valid .trellis file on disk
     When ParseFile is called
     Then it returns the parsed tree AND the raw source bytes
+
+  Scenario (edge): Repeated test links
+    Given two test links separated by review metadata
+    When Frontmatter extracts the entries
+    Then both links have distinct ranges and remain in their original order
 
   Scenario (negative): ParseFile on a missing path
     Given a path that does not exist

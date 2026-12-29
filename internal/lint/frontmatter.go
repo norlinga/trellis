@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"github.com/norlinga/trellis/internal/parser"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -20,30 +21,12 @@ import (
 // (policy enforcement reading `@layer:` and `@stability:`, drift rules,
 // future ownership-aware diagnostics).
 //
-// Duplicate keys are tolerated — the last occurrence wins. The grammar
-// does not forbid duplicates (decision #5), and a future lint rule
-// (`duplicate-frontmatter-key`) is the right place to flag them.
+// Single-value rules use the last occurrence. Use parser.Frontmatter
+// directly for repeatable fields such as @test.
 func extractFrontmatter(tree *sitter.Tree, src []byte) map[string]string {
 	out := map[string]string{}
-	root := tree.RootNode()
-	fm := root.ChildByFieldName("frontmatter")
-	if fm == nil {
-		return out
-	}
-	for i := uint(0); i < fm.NamedChildCount(); i++ {
-		entry := fm.NamedChild(i)
-		if entry.Kind() != "frontmatter_entry" {
-			continue
-		}
-		keyNode := entry.ChildByFieldName("key")
-		if keyNode == nil {
-			continue
-		}
-		valNode := entry.ChildByFieldName("value")
-		if valNode == nil {
-			continue
-		}
-		out[nodeText(keyNode, src)] = nodeText(valNode, src)
+	for _, entry := range parser.Frontmatter(tree, src) {
+		out[entry.Key] = entry.Value
 	}
 	return out
 }
@@ -65,4 +48,3 @@ func (f *File) FrontmatterValue(key string) string {
 	}
 	return v
 }
-
