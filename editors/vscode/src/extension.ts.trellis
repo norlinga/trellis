@@ -1,7 +1,7 @@
-@verification-hash: "sha256:4f2cb4e9dff10eb7f01605adc0fa9967795d67b706ebe69a6132f22b8364262a"
-@source-hash: "sha256:7c801766ea5b1d227725efe260ab1447f8b08328c606b10c0895ebb598bd978c"
-@contract-hash: "sha256:c89c640c4bccb82e1f9cd8ea0653d4361c1fc6b90b94576c9142e0b509ca4c02"
-@reconciliation: "updated contract: VS Code and Cursor tests switched both ways and detected a provider created in a new directory and then deleted."
+@verification-hash: "sha256:059db3b06163505591a5e645cfabd183e7eb05e53be24c487733745235a116c2"
+@source-hash: "sha256:909d3822bdde5fbd259c70aa0e7904c0329014979d2827c9d6a298338cf4b23e"
+@contract-hash: "sha256:8742519d272eaa143381e35fc04f6e7ff7d1e1816958c9a892d82b39ea54e1ab"
+@reconciliation: "updated contract: Verified source-first activation, switching and provider updates in VS Code and Cursor."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -18,11 +18,13 @@ Feature: VS Code language client
 
   Consumes:
     - cli.lsp
+    - editor.VSCode.registerReview
 
   Invariants:
     - Run and debug MUST invoke lsp over standard input and output
     - Only development and test hosts MAY override the configured executable with TRELLIS_DEV_BINARY
     - Activation MUST select file documents with language trellis and watch changes to **/*.trellis
+    - A workspace containing sidecars MUST activate review indicators without requiring an open sidecar
     - A directory creation event MUST also discover nested sidecars when the editor groups file notifications
     - Deactivation MUST return the active client's stop operation
     - Switching MUST append or remove one trailing .trellis suffix on the active file path

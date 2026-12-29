@@ -15,7 +15,7 @@ version of the VSIX packager.
 |---|---|
 | `make build` | Build the checkout's `./trellis` |
 | `make extension-dev` | Build that binary, type-check and bundle the client |
-| `make extension-test` | Verify navigation and live diagnostics in an isolated VS Code profile |
+| `make extension-test` | Verify saved review indicators, navigation and live diagnostics in an isolated VS Code profile |
 | `make extension-test CODE=cursor` | Run the same checks in Cursor |
 | `make extension` | Package a local VSIX under `editors/vscode/` |
 | `make extension-install` | Package and install in VS Code |
@@ -38,19 +38,43 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
 | `trellis.executable`  | `"trellis"` | Path to the trellis binary. Use absolute path if needed.   |
 | `trellis.trace.server`| `"off"`     | LSP trace verbosity (`off` / `messages` / `verbose`).      |
 
+## See what changed since review
+
+Open a project folder with sidecars, then open a source file. The Trellis
+CodeLens above the first line opens the contract. The status bar switches
+between source and contract. Both report the last **saved** state and flag
+unsaved edits to the pair or its linked tests separately.
+
+| State | Meaning |
+|---|---|
+| current | Saved fingerprints match the last review |
+| untracked | No review baseline has been recorded |
+| source, contract or verification changed | One or more saved inputs differ from the baseline |
+| unavailable | Inspection failed. See Problems for the reason |
+
+For open pairs, drift and inspection errors also appear as Explorer badges
+and warnings on the contract in Problems. These checks use the first
+workspace root. They do not run tests or record review decisions.
+
+Try opening `examples/review/tickets.go` in this checkout. Save a comment
+in the linked test file to see **verification changed**. Restore the original
+test content and save again to see **current**. For an intentional change,
+review all three files and use the CLI to record the decision.
+
 ## Navigate and check contracts
 
 - Run **Trellis: Switch Between Source and Contract** from either file.
   The command opens an existing partner and never creates a missing file.
 - Use **Go to Implementation** on a provided handle to open its source.
-  Line anchors select their first line. Labels and symbols open the file
+  Line anchors select their first line. A Go `symbol:` anchor jumps to a
+  unique function, method, type, variable or constant in the saved file.
+  Ambiguous or unsupported anchors and files with Go syntax errors open
   at the top. Follow a quoted `@test` path to open the linked test.
   These LSP targets must exist inside the workspace.
 - Open a project folder to see `broken-link` and `duplicate-provides`
   diagnostics in open contracts. Unsaved buffers take precedence over
   indexed files. Standalone files still get per-file checks.
   Workspace diagnostics use the first workspace root.
-
 
 - `*.trellis` files are recognized as language `trellis`.
 - TextMate-based syntax highlighting (frontmatter keys, block keywords,

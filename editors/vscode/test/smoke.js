@@ -33,8 +33,64 @@ async function checkWorkspace(root) {
   }
 }
 
+// Exercise the saved-file review cycle without touching tracked example files.
+async function checkReview(root) {
+  const dir = await fs.mkdtemp(path.join(root.fsPath, "trellis-review-"));
+  const source = vscode.Uri.file(path.join(dir, "tickets.go"));
+  const contract = vscode.Uri.file(source.fsPath + ".trellis");
+  const test = path.join(dir, "tickets_test.go");
+  const original = name => path.join(root.fsPath, "examples/review", name);
+  const expectStatus = async status => {
+    let titles;
+    await eventually("Expected a source CodeLens for " + status, async () => {
+      const lenses = await vscode.commands.executeCommand("vscode.executeCodeLensProvider", source, 5);
+      titles = lenses?.map(lens => lens.command?.title);
+      return titles?.some(title => title?.includes("Trellis") && title.includes(status));
+    }).catch(error => {
+      throw new Error(error.message + ", saw " + JSON.stringify(titles));
+    });
+  };
+  try {
+    for (const name of ["tickets.go", "tickets.go.trellis", "tickets_test.go"]) {
+      await fs.copyFile(original(name), path.join(dir, name));
+    }
+    const editor = await vscode.window.showTextDocument(source);
+    await expectStatus("current");
+    await editor.edit(edit => edit.insert(new vscode.Position(0, 0), "// Unsaved edit\n"));
+    await expectStatus("current · unsaved edits");
+    await editor.document.save();
+    await expectStatus("source changed");
+    await fs.copyFile(original("tickets.go"), source.fsPath);
+    await expectStatus("current");
+    const hasDrift = () => vscode.languages.getDiagnostics(contract).some(d => d.code === "review-drift");
+    await fs.appendFile(test, "\n// Verification edit\n");
+    await expectStatus("verification changed");
+    await fs.unlink(test);
+    await expectStatus("unavailable");
+    await fs.writeFile(test, "// Restored with changes\n");
+    await expectStatus("verification changed");
+    await eventually("Missing drift warning on paired contract", hasDrift);
+    await fs.appendFile(source.fsPath, "\n// Source edit\n");
+    await expectStatus("source, verification changed");
+    await fs.appendFile(contract.fsPath, "\n# Contract edit\n");
+    await expectStatus("source, contract, verification changed");
+    for (const name of ["tickets.go", "tickets.go.trellis", "tickets_test.go"]) {
+      await fs.copyFile(original(name), path.join(dir, name));
+    }
+    await expectStatus("current");
+    await eventually("Review warning persisted after restore", () => !hasDrift());
+    const lenses = await vscode.commands.executeCommand("vscode.executeCodeLensProvider", source, 5);
+    const {command} = lenses.find(lens => lens.command?.title.includes("Trellis"));
+    await vscode.commands.executeCommand(command.command, ...command.arguments);
+    assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, contract.fsPath);
+  } finally {
+    await fs.rm(dir, {recursive: true, force: true});
+  }
+}
+
 async function run() {
   const root = vscode.workspace.workspaceFolders[0].uri;
+  await checkReview(root);
   const uri = vscode.Uri.joinPath(root, "internal/parser/parser.go.trellis");
   const doc = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(doc);
@@ -50,6 +106,9 @@ async function run() {
   const source = vscode.Uri.joinPath(root, "internal/parser/parser.go");
   const implementations = await execute("vscode.executeImplementationProvider", uri, position);
   assert.equal(implementations[0].uri.fsPath, source.fsPath);
+  const implementation = await vscode.workspace.openTextDocument(source);
+  const line = implementation.lineAt(implementations[0].range.start.line);
+  assert.match(line.text, /^func Parse\(/, "Go to Implementation must reach the Parse declaration");
   const links = await execute("vscode.executeLinkProvider", uri);
   assert.ok(links.some(link => link.target?.path.endsWith("/internal/parser/parser_test.go")));
   for (const expected of [source, uri]) {
@@ -57,7 +116,7 @@ async function run() {
     assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, expected.fsPath);
   }
   await checkWorkspace(root);
-  console.log("Trellis navigation and diagnostics passed");
+  console.log("Trellis navigation, diagnostics and review indicators passed");
 }
 
 exports.run = async () => {

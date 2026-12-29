@@ -1,0 +1,35 @@
+@source-hash: "sha256:9e1dbe1113597211ceff8d83330d1991462a50f48a97087afceda38b206edc99"
+@contract-hash: "sha256:a2e204f1e96e588804a834960e2385fa95c623f60f131f0807a2b3fb2652523d"
+@verification-hash: "sha256:059db3b06163505591a5e645cfabd183e7eb05e53be24c487733745235a116c2"
+@reconciliation: "initial review: Both editor hosts exercised source lenses, unsaved markers, independent review changes, unavailable tests and restored evidence."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../test/smoke.js"
+
+Feature: Saved review state in VS Code
+  "Shows the last saved review status while a source or its contract is open."
+
+  Provides:
+    - editor.VSCode.registerReview @source("symbol:registerReview")
+
+  Consumes:
+    - lsp.reviewHandler.Handle
+
+  Invariants:
+    - Review indicators MUST describe saved files and distinguish unsaved edits
+    - A source lens MUST open its contract without acknowledging review
+    - A missing sidecar MUST leave the source free of review indicators
+    - A saved change to a source, contract or linked test MUST refresh affected open pairs
+    - Closing both files MUST clear their indicators and discard outstanding responses
+
+  Scenario (happy-path): Verification drift
+    Given a reviewed source with a linked test
+    When the saved test changes
+    Then the source lens and contract warning identify verification drift
+
+  Scenario (negative): Ordinary file
+    Given a source with no sidecar
+    When the developer opens it
+    Then Trellis shows no review lens

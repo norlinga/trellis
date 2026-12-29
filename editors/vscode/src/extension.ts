@@ -1,3 +1,4 @@
+import { registerReview } from "./review";
 import * as vscode from "vscode";
 import {
   FileChangeType,
@@ -37,7 +38,7 @@ async function switchSourceContract(): Promise<void> {
   }
 }
 
-export function activate(context: vscode.ExtensionContext): void {
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
   context.subscriptions.push(
     vscode.commands.registerCommand("trellis.switchSourceContract", switchSourceContract)
   );
@@ -89,7 +90,8 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   }));
 
-  client.start();
+  await client.start();
+  registerReview(context, client);
 }
 
 export function deactivate(): Thenable<void> | undefined {

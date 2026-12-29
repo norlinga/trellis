@@ -1,8 +1,8 @@
 {
   "name": "trellis-vscode",
   "displayName": "Trellis",
-  "description": "Language support for Trellis sidecar files (.trellis)",
-  "version": "0.3.0",
+  "description": "Navigate Trellis contracts and track source, contract and test changes in your editor",
+  "version": "0.4.0",
   "publisher": "norlinga",
   "license": "MIT",
   "repository": {
@@ -19,6 +19,7 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
+    "workspaceContains:**/*.trellis",
     "onLanguage:trellis"
   ],
   "contributes": {

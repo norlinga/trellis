@@ -26,8 +26,8 @@ consumers and flags files that have changed since their last review.
 | Dependency graph CLI (`trellis graph …`) | v0.1 — six graph commands |
 | Linter (`trellis lint`) | v0.1 — structural, design, policy and review age checks |
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
-| Language server (`trellis lsp`) | v0.3 — dependency diagnostics, hover, references, definitions, implementations and test links |
-| Editor integrations (`editors/`) | Neovim + VS Code/Cursor (extension v0.3) |
+| Language server (`trellis lsp`) | v0.4 — saved review status, dependency diagnostics, hover, references, definitions, implementations and test links |
+| Editor integrations (`editors/`) | Neovim + VS Code/Cursor (extension v0.4) |
 | Review tools | Experimental — inline fingerprints, diff, reconcile and coverage |
 | Agent skill (`skill/TRELLIS_SKILL.md`) | v0.1 — drop-in workflow gate |
 
@@ -245,7 +245,8 @@ hover (consumer-handle → provider's feature info), jump-to-definition
   call `require("trellis").setup()`.
 - **VS Code / Cursor** — use the [local development guide](editors/vscode/README.md)
   for F5 development, testing and VSIX installation. The extension contributes language registration, a
-  TextMate grammar for syntax highlighting, and the LSP client wiring.
+  TextMate grammar, source CodeLens, status bar and Explorer warnings
+  for saved review drift in open pairs.
 
 The LSP server scans the workspace folder at startup to build the
 cross-file index; cross-sidecar resolution (hover and F12) only works

@@ -6,7 +6,7 @@ const {setTimeout: delay} = require("node:timers/promises");
 
 async function main() {
   const root = process.cwd();
-  const profile = path.join(root, "dist", path.basename(process.argv[2]) + "-test");
+  const profile = path.join(root, "dist", ".editor-tests", path.basename(process.argv[2]) + "-test");
   await fs.mkdir(profile, {recursive: true});
   const result = path.join(profile, "result-" + process.pid);
   const child = spawn(process.argv[2], [
@@ -26,7 +26,7 @@ async function main() {
     if (status) {
       await fs.unlink(result);
       if (status !== "passed") throw new Error(status);
-      console.log("Trellis navigation and diagnostics passed");
+      console.log("Trellis navigation, diagnostics and review indicators passed");
       return;
     }
     if (child.exitCode) throw new Error("Editor exited with " + child.exitCode);
