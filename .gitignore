@@ -2,6 +2,10 @@
 /trellis
 /dist/
 
+# Local builds against a grammar checkout
+/go.work
+/go.work.sum
+
 # Go test artifacts
 *.test
 *.out

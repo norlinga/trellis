@@ -6,7 +6,7 @@ Use a binary from the same checkout to get the latest server features.
 
 ## Develop locally
 
-From the repository root, use the Go and sibling grammar prerequisites
+From the repository root, use the [Go and C compiler prerequisites](../../README.md#dependencies)
 in the root README, Make, Node.js 22 or newer and npm. The first build
 downloads locked client dependencies. Packaging also downloads a pinned
 version of the VSIX packager.

@@ -5,7 +5,7 @@ go 1.25.0
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/norlinga/tree-sitter-trellis v0.0.0
+	github.com/norlinga/tree-sitter-trellis v0.1.0
 	github.com/spf13/cobra v1.8.1
 	github.com/tliron/glsp v0.2.2
 	github.com/tree-sitter/go-tree-sitter v0.25.0
@@ -41,7 +41,3 @@ require (
 	golang.org/x/term v0.14.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
-
-// tree-sitter-trellis is unpublished while v1 is being implemented; consume
-// it from the sibling working tree.
-replace github.com/norlinga/tree-sitter-trellis => ../tree-sitter-trellis

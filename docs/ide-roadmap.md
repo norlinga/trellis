@@ -20,7 +20,8 @@ See the [0.6 completion and MCP handoff](0.6-handoff.md) before starting 0.7.
 | 0.12 | Proposed `trellis_plan` experiment. It needs its own design first |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence
-from unsaved edits and never infer that tests passed. Keep distribution local.
+from unsaved edits and never infer that tests passed. Git tags mark releases
+of the Go module. Keep the extension out of the marketplaces for now.
 Open items include completion, inline policy checks and indexing performance
 for large projects.
 

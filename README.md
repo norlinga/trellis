@@ -22,7 +22,7 @@ consumers and flags files that have changed since their last review.
 | Component | State |
 |---|---|
 | Format spec (`spec/format.md`, `spec/policy.md`) | v0.1 stable |
-| Tree-sitter grammar (`tree-sitter-trellis`, separate repo) | v0.1 |
+| Tree-sitter grammar ([`tree-sitter-trellis`](https://github.com/norlinga/tree-sitter-trellis), separate repo) | v0.1.0, set in `go.mod` |
 | Dependency graph CLI (`trellis graph …`) | v0.1 — six graph commands |
 | Linter (`trellis lint`) | v0.1 — structural, design, policy and review age checks |
 | Policy packs (`*.trellis-policy`) | v0.1 — `layer_dependencies` + `stability_tiers` |
@@ -66,19 +66,33 @@ targets.
 
 ### Build and install the binary
 
-Requires Go 1.25+, a C compiler for cgo and the sibling grammar checkout
-referenced by the local replacement in `go.mod`.
+```sh
+go install github.com/norlinga/trellis/cmd/trellis@latest
+trellis --help
+```
+
+Go puts the binary in `$(go env GOPATH)/bin`. Add that directory to your PATH.
+To work on Trellis or to run the examples below, clone the repository.
 
 ```sh
-git clone https://github.com/norlinga/tree-sitter-trellis.git
 git clone https://github.com/norlinga/trellis.git
 cd trellis
 go build -o ./trellis ./cmd/trellis
 sudo install -m 0755 ./trellis /usr/local/bin/trellis
-
-# Sanity check
-trellis --help
 ```
+
+### Dependencies
+
+| Task | Requirements |
+|---|---|
+| Install or build the CLI | Go 1.25 or newer, and cgo with a C compiler such as gcc or clang |
+| Compare with a Git revision (`trellis diff`, the MCP tool `trellis_review`, guided review) | Git |
+| Build the VS Code and Cursor extension | Node.js 22 or newer, npm and Make |
+
+Go downloads the other modules in `go.mod`. One of them is the parser from
+[`tree-sitter-trellis`](https://github.com/norlinga/tree-sitter-trellis), which
+defines the `.trellis` syntax. You do not need a checkout of it, unless you
+[change the grammar](#companion-repository).
 
 ### Try it on the bundled fixtures
 
@@ -296,12 +310,31 @@ accidentally enforce.
 The tree-sitter grammar — the parser the rest of the toolchain depends
 on — lives at
 [`norlinga/tree-sitter-trellis`](https://github.com/norlinga/tree-sitter-trellis).
-Its README documents the grammar slices, corpus tests, and pinned
-versions for the Go bindings.
+Its README documents the syntax, the corpus tests and the versions that the Go
+bindings need. Trellis depends on a tagged version of the grammar. The grammar
+does not depend on Trellis.
 
-Both repos are pinned to specific dependency versions and tested
-together; upgrading `tree-sitter` itself or `go-tree-sitter` should
-go through both repos in lockstep.
+To test a grammar change before its release, clone both repositories side by
+side and create a Go workspace in this one. Git ignores the workspace file.
+
+```sh
+go work init . ../tree-sitter-trellis
+go test ./...
+rm go.work   # use the version in go.mod again
+```
+
+### Release a version
+
+1. If the grammar changed, [release it first](https://github.com/norlinga/tree-sitter-trellis#release-a-version).
+   Then run `go get github.com/norlinga/tree-sitter-trellis@<version>` and
+   `go mod tidy` here. Use the same `go-tree-sitter` version in both.
+2. Set the version in `internal/mcp/server.go` and run the
+   [repository checks](#check-trellis-itself) without a `go.work` file.
+3. Commit, push, then tag the commit with that version, such as `v0.11.1`, and
+   push the tag. Do not add a `replace` line to `go.mod`, because `go install`
+   refuses it. Never move a published tag.
+
+The extension and the sidecar format have their own version numbers.
 
 ---
 

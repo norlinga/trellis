@@ -1,13 +1,11 @@
 # Editor integrations for Trellis
 
 Drop-in configuration for editors that speak LSP. Every integration spawns
-`trellis lsp` on stdio, so the only prerequisite is having the `trellis` binary
-on `$PATH`:
+`trellis lsp` on stdio, so the `trellis` binary must be on `$PATH`. The build
+needs [Go and a C compiler](../README.md#dependencies):
 
 ```sh
-cd ~/code/github.com/norlinga/trellis
-go build -o ./trellis ./cmd/trellis
-sudo install -m 0755 ./trellis /usr/local/bin/trellis   # or any $PATH dir
+go install github.com/norlinga/trellis/cmd/trellis@latest
 ```
 
 Once that's in place, open any `*.trellis` file in your editor of choice and

@@ -26,24 +26,9 @@ That's it — open a `.trellis` file and diagnostics show up as you type.
 
 ## Optional: tree-sitter highlighting
 
-The grammar lives in a separate repo (`tree-sitter-trellis`) and isn't yet
-published to the `nvim-treesitter` registry. To wire it up locally:
-
-```lua
-local parser_config = require("nvim-treesitter.parsers").get_parser_configs()
-parser_config.trellis = {
-  install_info = {
-    url = "~/code/github.com/norlinga/tree-sitter-trellis", -- or a git URL
-    files = { "src/parser.c" },
-    branch = "main",
-  },
-  filetype = "trellis",
-}
--- then: :TSInstall trellis
-```
-
-The `queries/highlights.scm` in the grammar repo will be picked up
-automatically once the parser is installed.
+The grammar lives in [`tree-sitter-trellis`](https://github.com/norlinga/tree-sitter-trellis).
+Follow its [Neovim instructions](https://github.com/norlinga/tree-sitter-trellis#as-a-tree-sitter-grammar-in-your-editor).
+The language server does not need this step.
 
 ## Troubleshooting
 
