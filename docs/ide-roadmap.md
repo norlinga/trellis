@@ -9,8 +9,8 @@ local tooling. The sidecar format has its own version.
 | 0.2 | Shipped local packaging, F5 development, references and file watching |
 | 0.3 | Shipped dependency diagnostics and source, contract and test navigation |
 | 0.4 | Shipped saved review indicators and Go symbol navigation |
-| 0.5 | Native workspace sidebar for review, dependencies, policy, coverage and contract browsing |
-| 0.6 | Proposed guided review with a Git base, linked evidence and explicit reconciliation decisions |
+| 0.5 | Shipped native workspace sidebar for review, dependencies, policy, coverage and contract browsing |
+| 0.6 | Shipped guided review with a Git base, linked evidence and explicit reconciliation decisions |
 | 0.7 | Proposed local read-only MCP using the same workspace operations |
 
 Keep decisions and graph rules in Go. Editor UI should distinguish saved evidence

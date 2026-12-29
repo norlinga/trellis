@@ -1,7 +1,7 @@
-@verification-hash: "sha256:f0ef689ccbc39e227d24610cf5391829b46c463bd5d101123f52bafc8bbcfd8c"
-@source-hash: "sha256:dedf3f361ee7fb66d8d452caffe97505147f26d09192d547f21578293558d6b3"
-@contract-hash: "sha256:cfe0514fb89dc99448ba5edf0a3291735d4ebdf2a6f65a3fcc0ccedc4ec1940a"
-@reconciliation: "updated contract: Both editor smoke tests activated the sidebar and executed refresh."
+@verification-hash: "sha256:ca61423de66f8127476ffeb255a801d3300c8011678700d9a1d3c3eddfb43b33"
+@source-hash: "sha256:254cf9889f7bab47a6f4f1fe164b41c88a80001eed782a91d5d70813460a8afd"
+@contract-hash: "sha256:50e7f9d6b9516c2ef9f7eb7d7b40437d2edb38cd747a8a10db52c8a665728847"
+@reconciliation: "updated contract: Both editor hosts registered the guide and opened tracked and new evidence."
 @owner: TrellisProject
 @stability: stable
 @since: 2026-12-28
@@ -20,6 +20,7 @@ Feature: VS Code language client
     - cli.lsp
     - editor.VSCode.registerReview
     - editor.VSCode.registerSidebar
+    - editor.VSCode.registerGuide
 
   Invariants:
     - Run and debug MUST invoke lsp over standard input and output

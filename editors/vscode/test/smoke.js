@@ -74,6 +74,13 @@ async function checkReview(root) {
     await expectStatus("source, verification changed");
     await fs.appendFile(contract.fsPath, "\n# Contract edit\n");
     await expectStatus("source, contract, verification changed");
+    const before = await fs.readFile(contract.fsPath, "utf8");
+    const evidence = await vscode.commands.executeCommand("trellis.reviewContract", source);
+    assert.equal(evidence[2].fsPath, test);
+    const added = await vscode.commands.executeCommand("trellis.compareEvidence", 2);
+    assert.equal((await vscode.workspace.openTextDocument(added)).getText(), "");
+    await vscode.commands.executeCommand("trellis.closeReview");
+    assert.equal(await fs.readFile(contract.fsPath, "utf8"), before);
     for (const name of ["tickets.go", "tickets.go.trellis", "tickets_test.go"]) {
       await fs.copyFile(original(name), path.join(dir, name));
     }
@@ -115,13 +122,20 @@ async function run() {
     await execute("trellis.switchSourceContract");
     assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, expected.fsPath);
   }
+  const evidence = await execute("trellis.reviewContract", uri);
+  assert.deepEqual(evidence.map(file => path.basename(file.fsPath)),
+    ["parser.go.trellis", "parser.go", "parser_test.go"]);
+  const base = await execute("trellis.compareEvidence", 1);
+  assert.equal(base.scheme, "trellis-base");
+  assert.match((await vscode.workspace.openTextDocument(base)).getText(), /func Parse\(/);
+  await execute("trellis.closeReview");
   await checkWorkspace(root);
   await execute("trellis.workspace.focus");
   const report = await execute("trellis.refreshWorkspace");
   assert.ok(report.edges > 0);
   assert.match(report.coverage, /sources paired/);
   assert.ok(report.groups.contracts.some(item => item.uri === uri.toString()));
-  console.log("Trellis navigation, diagnostics, review indicators and sidebar passed");
+  console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided diffs passed");
 }
 
 exports.run = async () => {

@@ -2,7 +2,7 @@
   "name": "trellis-vscode",
   "displayName": "Trellis",
   "description": "Navigate Trellis contracts and track source, contract and test changes in your editor",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "norlinga",
   "license": "MIT",
   "repository": {
@@ -34,6 +34,12 @@
         "category": "Trellis",
         "title": "Refresh Workspace",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "trellis.reviewContract",
+        "category": "Trellis",
+        "title": "Review Contract",
+        "icon": "$(open-preview)"
       }
     ],
     "languages": [
@@ -92,6 +98,11 @@
     "views": {
       "trellis": [
         {
+          "id": "trellis.review",
+          "name": "Review",
+          "when": "trellis.reviewActive"
+        },
+        {
           "id": "trellis.workspace",
           "name": "Workspace"
         }
@@ -102,6 +113,20 @@
         {
           "command": "trellis.refreshWorkspace",
           "when": "view == trellis.workspace",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "trellis.reviewContract",
+          "when": "view == trellis.workspace && viewItem == contract",
+          "group": "inline"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "trellis.reviewContract",
+          "when": "resourceLangId == trellis && resourceScheme == file",
           "group": "navigation"
         }
       ]

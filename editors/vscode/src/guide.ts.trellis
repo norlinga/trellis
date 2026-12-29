@@ -1,0 +1,36 @@
+@source-hash: "sha256:74723a09901dda92c8c3f207dea9e623a75f894268dff777c2bb32ab23c1f4a9"
+@contract-hash: "sha256:eed0e80985df5013a872d208297082fec2db8c53814f90fe489eacce88687858"
+@verification-hash: "sha256:ca61423de66f8127476ffeb255a801d3300c8011678700d9a1d3c3eddfb43b33"
+@reconciliation: "initial review: Both hosts exercised Git comparisons. Simulated prompts verified cancellation, stale input rejection and all three CLI decisions on scratch files."
+@owner: TrellisProject
+@stability: experimental
+@since: 2026-12-28
+@reviewed: 2026-12-28
+@test: "../test/smoke.js"
+
+Feature: Guided contract review
+  "Compares a saved pair and linked tests with a Git revision and records one deliberate decision."
+
+  Provides:
+    - editor.VSCode.registerGuide @source("symbol:registerGuide")
+
+  Consumes:
+    - lsp.reviewHandler.Handle
+    - cli.newReconcileCmd
+
+  Invariants:
+    - Git comparisons MUST use one resolved commit independent of the fingerprint baseline
+    - Review MUST include the source, sidecar and all current test links
+    - Writes MUST require an explicit decision, reason and confirmation
+    - Dirty or changed evidence MUST block recording against the original snapshot
+    - Cancelling MUST leave review metadata unchanged
+
+  Scenario (happy-path): Verification change
+    Given one linked test changed
+    When a reviewer approves the unchanged contract with a reason
+    Then the CLI records the decision against the reviewed snapshot
+
+  Scenario (negative): Concurrent edit
+    Given the implementation changes during review
+    When a reviewer attempts to record a decision
+    Then a fresh review is required

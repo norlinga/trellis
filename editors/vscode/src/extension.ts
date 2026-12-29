@@ -1,3 +1,4 @@
+import { registerGuide } from "./guide";
 import { registerSidebar } from "./sidebar";
 import { registerReview } from "./review";
 import * as vscode from "vscode";
@@ -94,6 +95,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   await client.start();
   registerReview(context, client);
   registerSidebar(context, client);
+  registerGuide(context, client, executable);
 }
 
 export function deactivate(): Thenable<void> | undefined {

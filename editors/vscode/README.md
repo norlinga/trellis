@@ -38,6 +38,30 @@ You can also use **Extensions: Install from VSIX** with the packaged file.
 | `trellis.executable`  | `"trellis"` | Path to the trellis binary. Use absolute path if needed.   |
 | `trellis.trace.server`| `"off"`     | LSP trace verbosity (`off` / `messages` / `verbose`).      |
 
+## Review one contract
+
+1. Open a source file or sidecar and run **Trellis: Review Contract**.
+   The same action appears beside contract rows in the Workspace tree.
+2. The Review pane shows the saved fingerprint status. Select **Git base**
+   to choose a branch, tag or commit. The comparison defaults to HEAD and
+   stays pinned to the resolved commit. This is independent of the last
+   fingerprint review.
+3. Select **Contract**, **Source** or any **Test** to compare the working file
+   with that commit. New files have an empty left pane. Without HEAD the
+   entries open the files directly. The test list uses the current sidecar,
+   so check its diff for removed links. Run the relevant tests separately.
+4. When ready, select **Record decision…**, choose the decision, explain the
+   evidence and confirm. Use **Initial review** for an untracked pair,
+   **Updated contract** for changed contract bytes, or **Unchanged contract**
+   for implementation or test changes alone. Current pairs have no write action.
+5. To leave the discrepancy unresolved, cancel or select **Close review**.
+   Save any edits and **Reload saved evidence** before reviewing a new snapshot.
+
+The command updates only the sidecar's reconciliation metadata via the
+Trellis CLI. It does not stage files, commit changes or run tests.
+Unsaved inputs and changes since inspection block recording. The sidebar
+reviews one contract at a time in the first workspace folder.
+
 ## Browse the workspace
 
 Select the Trellis leaf in the Activity Bar. Expand a section to open a

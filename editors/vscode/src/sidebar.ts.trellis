@@ -1,7 +1,7 @@
-@source-hash: "sha256:986137a80a1b100befddc5fa90494041a16c8737b2761ed9b158e94d33073303"
-@contract-hash: "sha256:bd78b7fc57f9f867316a3aa626f4a5d087c2caec19aa53a389d50ec368e2dc73"
-@verification-hash: "sha256:f0ef689ccbc39e227d24610cf5391829b46c463bd5d101123f52bafc8bbcfd8c"
-@reconciliation: "initial review: Both hosts opened the workspace view and returned the parser contract, scoped counts and graph totals."
+@source-hash: "sha256:0789bf485bbf2cf5e97f2e22b4937caf28c5fbc0beac40ce18f3e72abe08eebf"
+@contract-hash: "sha256:78734af630be84992a5fd98a4da5acbec9cb5f4462c713e6e7587c3f187b385f"
+@verification-hash: "sha256:ca61423de66f8127476ffeb255a801d3300c8011678700d9a1d3c3eddfb43b33"
+@reconciliation: "updated contract: Checked sidecar row context against the review action and verified workspace refresh in both editors."
 @owner: TrellisProject
 @stability: experimental
 @since: 2026-12-28
@@ -20,6 +20,7 @@ Feature: Trellis workspace sidebar
   Invariants:
     - Showing or refreshing the view MUST request the saved summary
     - Rows MUST open the reported file and line
+    - Sidecar rows MUST offer a guided review action
     - Hidden views MUST NOT trigger automatic scans
 
   Scenario (happy-path): Browse contracts

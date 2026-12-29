@@ -26,7 +26,7 @@ async function main() {
     if (status) {
       await fs.unlink(result);
       if (status !== "passed") throw new Error(status);
-      console.log("Trellis navigation, diagnostics, review indicators and sidebar passed");
+      console.log("Trellis navigation, diagnostics, review indicators, sidebar and guided diffs passed");
       return;
     }
     if (child.exitCode) throw new Error("Editor exited with " + child.exitCode);

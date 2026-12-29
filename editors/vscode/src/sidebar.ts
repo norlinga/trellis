@@ -30,6 +30,7 @@ function rows(report: Summary): Row[] {
       row.description = entry.detail;
       row.tooltip = entry.path + " · " + entry.detail;
       row.resourceUri = uri;
+      if (entry.path.endsWith(".trellis")) row.contextValue = "contract";
       row.iconPath = vscode.ThemeIcon.File;
       const pos = new vscode.Position(entry.line - 1, 0);
       row.command = { command: "vscode.open", title: "Open", arguments: [uri, {selection: new vscode.Range(pos, pos)}] };
